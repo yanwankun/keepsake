@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>keepsake — 收藏夹</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%233f8cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='15' fill='url(%23g)'/%3E%3Ctext x='32' y='45' font-family='Arial,Helvetica,sans-serif' font-size='40' font-weight='700' fill='%23fff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #fff; --line: #e3e6ea; --text: #1f2329;
+    --muted: #8a9099; --accent: #2b6cb0; --accent-hover: #24578f;
+    --danger: #c0392b; --chip: #eef2f7; --shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: var(--text); background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  /* 顶部细导航条（对齐导航站） */
+  header {
+    display: flex; align-items: center; gap: 14px; padding: 8px 16px;
+    background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; flex: 0 0 auto;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .brand .logo-mark { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg,#7c5cff,#3f8cff); color:#fff; font-size: 13px; display:inline-flex; align-items:center; justify-content:center; }
+  .brand small { font-weight: 400; font-size: 11px; color: var(--muted); }
+  .topnav { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); }
+  .topnav a { color: var(--muted); text-decoration: none; cursor: pointer; }
+  .topnav a:hover { color: var(--accent); }
+  .spacer { flex: 1; }
+  /* Hero 搜索区 */
+  .hero { text-align: center; padding: 26px 16px 20px; background: linear-gradient(180deg,#f0f4ff,#f5f6f8); border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+  .hero-title { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; font-weight: 800; letter-spacing: .5px; margin-bottom: 16px; }
+  .hero-title .hm { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg,#7c5cff,#3f8cff); color:#fff; font-size: 18px; display:inline-flex; align-items:center; justify-content:center; }
+  .hero-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; font-size: 13px; margin-bottom: 14px; }
+  .hero-tabs button { border: none; background: none; color: var(--muted); padding: 3px 2px; border-bottom: 2px solid transparent; border-radius: 0; font-size: 13px; }
+  .hero-tabs button.active { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+  .hero-search { display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .hero-search input[type=text] {
+    width: 560px; max-width: 70vw; min-width: 0; padding: 12px 20px; border: 1px solid #d7dce3;
+    border-radius: 24px; background: #fff; font-size: 14px; outline: none; box-shadow: var(--shadow);
+  }
+  .hero-search input[type=text]:focus { border-color: var(--accent); }
+  .hero-search button { border-radius: 20px; }
+  /* 搜索框为空（显示 placeholder）时隐藏清空按钮 */
+  .hero-search input[type=text]:placeholder-shown + button[data-tool="clear-search"] { display: none; }
+  .hero-hint { font-size: 11px; color: var(--muted); margin-top: 9px; }
+  button {
+    padding: 7px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); color: #fff; }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #banner {
+    padding: 9px 16px; background: #fff3cd; color: #856404; border-bottom: 1px solid #ffeeba; font-size: 13px; flex: 0 0 auto;
+  }
+  /* 左右两栏各自独立滚动：layout 吃掉剩余高度，aside/main 内部 overflow-y:auto 生效 */
+  .layout { display: flex; flex: 1 1 auto; min-height: 0; }
+  aside {
+    width: 230px; flex: 0 0 230px; background: var(--panel); border-right: 1px solid var(--line);
+    padding: 12px 10px; overflow-y: auto;
+  }
+  .list-item {
+    display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 7px;
+    cursor: pointer; margin-bottom: 2px; user-select: none;
+  }
+  .list-item:hover { background: var(--chip); }
+  .list-item.active { background: #e3eefb; color: var(--accent); font-weight: 600; }
+  .list-item .li-ico { width: 20px; height: 20px; flex: 0 0 20px; border-radius: 5px; color:#fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .list-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list-item .cnt { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .list-item .idx { display: none; gap: 2px; }
+  .list-item:hover .idx { display: flex; }
+  .idx button { padding: 1px 5px; font-size: 12px; border: none; background: transparent; }
+  .list-item .tw { width: 18px; flex: 0 0 18px; text-align: center; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+  .list-item .tw.leaf { cursor: default; opacity: .35; }
+  .list-item .addsub { color: var(--muted); }
+  /* 长按拖拽排序：源项半透明，落点分「同级插入 / 成为子目录 / 顶层末尾」 */
+  .list-item.drag-source { opacity: .45; }
+  .list-item.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+  .list-item.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+  .list-item.drop-into { background: #eaf2fb; outline: 1px dashed var(--accent); }
+  aside.drop-root { background: #f3f8fd; box-shadow: inset 0 0 0 2px var(--accent); }
+  body.drag-active { cursor: grabbing; user-select: none; }
+  .drag-ghost {
+    position: fixed; z-index: 100; pointer-events: none; opacity: .92;
+    background: #fff; border: 1px solid var(--accent); border-radius: 7px;
+    padding: 7px 12px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.18);
+    display: flex; align-items: center; gap: 8px; width: 190px;
+  }
+  .drag-hint { font-size: 11px; color: var(--muted); margin-top: 6px; padding-left: 2px; }
+  /* 卡片长按拖拽排序 */
+  .card.drag-source { opacity: .4; }
+  .card.drop-before { box-shadow: inset 3px 0 0 var(--accent), 0 2px 10px rgba(43,108,176,.2); }
+  .card.drop-after { box-shadow: inset -3px 0 0 var(--accent), 0 2px 10px rgba(43,108,176,.2); }
+  .card-grid.drop-end { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 9px; }
+  .new-list { width: 100%; margin-top: 8px; border-style: dashed; color: var(--muted); }
+  .purge-btn { width: 100%; margin-top: 6px; padding: 7px 8px; border: 1px solid #f0c2c2; background: #fff5f5; color: #c0392b; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  .purge-btn:hover { background: #ffe9e9; }
+  .crumb { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .crumb span { cursor: pointer; }
+  .crumb span:hover { color: var(--accent); }
+  main { flex: 1; padding: 20px 24px; overflow-y: auto; }
+  /* 概览卡片（对齐导航站顶部快捷入口） */
+  .overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .ov-card { border-radius: 10px; padding: 14px 16px; color: #fff; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+  .ov-card:hover { filter: brightness(1.05); }
+  .ov-card .ov-num { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .ov-card .ov-label { font-size: 12px; opacity: .9; }
+  .view-title { font-size: 20px; font-weight: 600; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .view-title .v-ico { width: 28px; height: 28px; border-radius: 7px; background: var(--chip); color: var(--accent); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
+  .view-title .sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .card-group { margin-bottom: 22px; scroll-margin-top: 8px; }
+  .group-title { font-size: 14px; font-weight: 600; color: var(--text); margin: 0 0 9px; padding: 0 0 5px; border-bottom: 1px solid var(--line); display: flex; align-items: center; }
+  .group-title .gi { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 4px; background: #e3eefb; color: var(--accent); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; margin-right: 7px; }
+  .group-title .sub { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+  .subtabs button { padding: 4px 11px; border-radius: 14px; font-size: 12px; background: var(--chip); border-color: transparent; color: #4a5568; }
+  .subtabs button:hover { border-color: var(--accent); }
+  .subtabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; align-items: stretch; }
+  a.card {
+    color: var(--text); text-decoration: none;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 9px;
+    padding: 11px 12px; box-shadow: var(--shadow); position: relative;
+    display: flex; align-items: center; gap: 11px; min-height: 66px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  a.card:hover, a.card:focus { text-decoration: none; border-color: var(--accent); box-shadow: 0 2px 10px rgba(43,108,176,.12); }
+  .card .glyph {
+    width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%;
+    background: var(--chip); color: var(--accent); font-size: 17px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .card .glyph img { width: 100%; height: 100%; object-fit: contain; }
+  .card .cbody { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .card .title { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  a.card:hover .title { color: var(--accent); }
+  .card .desc { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .card .acts { position: absolute; top: 4px; right: 4px; display: flex; gap: 3px; opacity: 0; transition: opacity .15s; }
+  .card:hover .acts, .card:focus-within .acts { opacity: 1; }
+  .card .acts button { padding: 2px 6px; font-size: 11px; background: var(--panel); }
+  .empty { text-align: center; color: var(--muted); padding: 60px 20px; }
+  .empty .big { font-size: 32px; margin-bottom: 8px; opacity: .5; }
+  /* modal */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .dialog { background: var(--panel); border-radius: 10px; padding: 20px 22px; width: 460px; max-width: 92vw; max-height: 86vh; overflow-y: auto; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+  .dialog h3 { margin: 0 0 14px; font-size: 17px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input[type=text], .field textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; outline: none;
+  }
+  .field input[type=text]:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 64px; }
+  .field .err { color: var(--danger); font-size: 12px; min-height: 16px; }
+  .checks { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; max-height: 150px; overflow-y: auto; }
+  .checks label { display: block; color: var(--text); font-size: 13px; padding: 2px 0; cursor: pointer; }
+  .dlg-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .conflict { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .conflict .ct { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .conflict .cv { font-size: 12px; color: #555; margin: 2px 0; word-break: break-all; }
+  .conflict .choice { display: flex; gap: 6px; margin-top: 8px; }
+  .conflict .choice button { padding: 4px 10px; font-size: 12px; }
+  .conflict .choice button.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .summary { background: var(--chip); border-radius: 6px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; }
+  .place-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+  .place-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .place-row input[type=text] { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; width: 180px; }
+  .place-row input[type=text]:disabled { opacity: .45; cursor: not-allowed; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="banner" hidden></div>
+<header>
+  <span class="brand"><span class="logo-mark">K</span>keepsake<small>本地收藏夹</small></span>
+  <nav class="topnav"><a data-act="view-all">我的收藏</a><a data-act="do-export">导出备份</a><a data-act="do-import">导入</a></nav>
+  <span class="spacer"></span>
+  <button class="primary" id="btn-add">+ 新增收藏</button>
+  <button id="btn-export">导出</button>
+  <button id="btn-import">导入</button>
+  <input type="file" id="file-input" accept="application/json,.json" hidden>
+</header>
+<section class="hero">
+  <div class="hero-title"><span class="hm">K</span>keepsake</div>
+  <div class="hero-tabs" id="hero-tabs">
+    <button type="button" data-field="all" class="active">全部</button>
+    <button type="button" data-field="title">标题</button>
+    <button type="button" data-field="url">网址</button>
+    <button type="button" data-field="note">备注</button>
+  </div>
+  <div class="hero-search">
+    <input type="text" id="search" placeholder="搜索标题 / URL / 备注…" autocomplete="off">
+    <button data-tool="clear-search">清空搜索</button>
+  </div>
+  <div class="hero-hint">本地收藏 · 数据仅存于此浏览器 · 可导出 JSON 跨设备迁移 · <span id="build-tag">v1.7</span></div>
+</section>
+<div class="layout">
+  <aside id="lists"></aside>
+  <main id="content">
+    <div class="overview" id="overview"></div>
+    <div id="content-list"></div>
+  </main>
+</div>
+
+<!-- 收藏表单（新增/编辑） -->
+<div class="mask" id="item-modal" hidden>
+  <div class="dialog">
+    <h3 id="item-modal-title">新增收藏</h3>
+    <div class="field"><label>URL *</label><input type="text" id="f-url" placeholder="https://…"><div class="err" id="f-url-err"></div></div>
+    <div class="field"><label>标题 *</label><input type="text" id="f-title" maxlength="100"><div class="err" id="f-title-err"></div></div>
+    <div class="field"><label>备注（≤500 字）</label><textarea id="f-note" maxlength="500"></textarea></div>
+    <div class="field"><label>所属列表（可多选，不选也能保存）</label><div class="checks" id="f-lists"></div></div>
+    <div class="dlg-acts"><button id="item-cancel">取消</button><button class="primary" id="item-save">保存</button></div>
+  </div>
+</div>
+
+<!-- 新建/重命名列表 -->
+<div class="mask" id="list-modal" hidden>
+  <div class="dialog" style="width:360px">
+    <h3 id="list-modal-title">新建列表</h3>
+    <div class="field"><label>名称 *（≤40 字）</label><input type="text" id="f-listname" maxlength="40"><div class="err" id="f-listname-err"></div></div>
+    <div class="field"><label>上级列表（选「顶层」则建在根）</label><select id="f-parent" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit"></select></div>
+    <div class="dlg-acts"><button id="list-cancel">取消</button><button class="primary" id="list-save">保存</button></div>
+  </div>
+</div>
+
+<!-- 导入：冲突裁决 -->
+<div class="mask" id="import-modal" hidden>
+  <div class="dialog" style="width:560px">
+    <h3>导入预览</h3>
+    <div class="place-row" id="import-placement">
+      <label><input type="radio" name="place-mode" value="flat" checked> 平铺为一级目录</label>
+      <label><input type="radio" name="place-mode" value="nest"> 归拢到新建顶层目录</label>
+      <input type="text" id="import-top-name" placeholder="顶层目录名（默认取文件名）" disabled>
+    </div>
+    <div class="summary" id="import-summary"></div>
+    <div id="import-conflicts"></div>
+    <div class="dlg-acts"><button id="import-cancel">取消</button><button class="primary" id="import-apply">确认导入</button></div>
+  </div>
+</div>
+<div class="mask" id="confirm-modal" hidden>
+  <div class="dialog" style="width:400px">
+    <h3 id="confirm-title">确认操作</h3>
+    <div id="confirm-msg" style="font-size:13px;line-height:1.6;color:#555;margin-bottom:18px;white-space:pre-line"></div>
+    <div class="dlg-acts"><button id="confirm-cancel">取消</button><button class="danger" id="confirm-ok">确认</button></div>
+  </div>
+</div>
+<!-- 提示：替代原生 alert，页面内统一风格 -->
+<div class="mask" id="notice-modal" hidden>
+  <div class="dialog" style="width:400px">
+    <h3 id="notice-title">提示</h3>
+    <div id="notice-msg" style="font-size:13px;line-height:1.6;color:#555;margin-bottom:18px;white-space:pre-line"></div>
+    <div class="dlg-acts"><button class="primary" id="notice-ok">知道了</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===========================================================
+ * keepsake — 单文件本地收藏夹
+ * 模块顺序对应 05-任务清单.md 的 T01-T12
+ * 审核签注：门禁 C 第 2 轮通过（独立评审打回→5严重7待补全修→49/9断言通过） | 日期：2026-12-11
+ * 迭代（用户要求跳过文档流程，2026-12-11）：列表支持子目录（parentId 树结构，多对多收藏关系不变）；
+ *   新增 moveList / isDescendant / listPath / childrenOf；删除列表时级联删除子列表及其中收藏（2026-12-12 用户要求变更）；
+ *   normalize 加环路断开与悬空父引用清理；树形 UI（缩进/折叠/面包屑/新建时选父）。回归 58/58 + E2E 9/9 + 树形 DOM 冒烟通过。
+ * 迭代（用户要求，2026-12-12）：list 增加 order 字段支持目录排序；左栏长按拖拽排序 + 跨层级移动（仍受 MAX_DEPTH=2 约束）。
+ *   新增 reorderList / renumberOrders / canReparent；childrenOf 按 order 排序；拖拽状态机在 bindEvents 中绑定。
+ * 迭代（用户要求，2026-12-12）：item 增加 orders 映射支持逐目录独立排序；卡片长按拖拽排序 + 跨目录移动（移出源、加入目标）。
+ *   新增 reorderItem / cmpItemInList / normalizeItemOrders；getItemsByList 按目标目录 order 排序。
+ * =========================================================== */
+
+/* ---------- 常量与工具（T01） ---------- */
+var STORAGE_KEY = "keepsake-data";
+var UNCAT_ID = "__uncategorized__";
+var ALL_ID = "__all__";
+var VERSION = 1;
+var MAX_DEPTH = 2; // 目录最大层级：顶层 + 一层子目录（用户 2026-12-12 约定）
+var QUOTA_WARN = 12000; // 条目数提示阈值（约 3.6 MB）
+
+function uuid() {
+  if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+  return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+function now() { return Date.now(); }
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function isValidUrl(u) {
+  if (typeof u !== "string") return false;
+  try {
+    var p = new URL(u.trim());
+    return p.protocol === "http:" || p.protocol === "https:";
+  } catch (e) { return false; }
+}
+function safeHref(u) { return isValidUrl(u) ? escapeHtml(u.trim()) : "#"; }
+
+/* ---------- 数据层（T01） ---------- */
+var storageOK = true;
+function detectStorage() {
+  try {
+    var k = "__ks_test__";
+    window.localStorage.setItem(k, "1");
+    window.localStorage.removeItem(k);
+    return true;
+  } catch (e) { return false; }
+}
+function emptyData() {
+  return { version: VERSION, lists: [{ id: UNCAT_ID, name: "未分类", parentId: null, order: 0, updatedAt: now() }], items: [] };
+}
+// 同级目录排序：order 升序，缺失/相同按名称、id 兜底，保证顺序稳定可复现
+function cmpOrder(a, b) {
+  var ao = typeof a.order === "number" && isFinite(a.order) ? a.order : 0;
+  var bo = typeof b.order === "number" && isFinite(b.order) ? b.order : 0;
+  if (ao !== bo) return ao - bo;
+  var an = String(a.name || ""), bn = String(b.name || "");
+  if (an !== bn) return an < bn ? -1 : 1;
+  return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0);
+}
+function renumberOrders(lists) {
+  // 按 parentId 分组，组内按当前 order 顺序重排为 0,10,20…，留 10 的插入余量
+  var groups = Object.create(null);
+  lists.forEach(function (l) {
+    var k = l.parentId || "";
+    if (!groups[k]) groups[k] = [];
+    groups[k].push(l);
+  });
+  Object.keys(groups).forEach(function (k) {
+    groups[k].sort(cmpOrder).forEach(function (l, i) { l.order = i * 10; });
+  });
+}
+function copyOrders(o) {
+  var c = Object.create(null);
+  if (o && typeof o === "object") Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+  return c;
+}
+// 收藏项在某一目录内的顺序值（orders[listId]）；缺失时返回 null，由调用方兜底
+function itemOrderIn(item, listId) {
+  if (!item || !item.orders || typeof item.orders !== "object" ||
+      !Object.prototype.hasOwnProperty.call(item.orders, listId)) return null;
+  var v = item.orders[listId];
+  return (typeof v === "number" && isFinite(v)) ? v : null;
+}
+function cmpItemInList(listId) {
+  return function (a, b) {
+    var ao = itemOrderIn(a, listId), bo = itemOrderIn(b, listId);
+    if (ao === null && bo === null) return (b.createdAt || 0) - (a.createdAt || 0); // 旧数据兜底：创建倒序
+    if (ao === null) return 1;
+    if (bo === null) return -1;
+    if (ao !== bo) return ao - bo;
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  };
+}
+function normalizeItemOrders(items, lists) {
+  // 排序键 = 顶层分组根目录 id；orders 中非法的键（不在 lists 内）一律清除
+  var valid = Object.create(null);
+  (lists || []).forEach(function (l) { valid[l.id] = true; });
+  items.forEach(function (it) {
+    var clean = Object.create(null);
+    if (it.orders && typeof it.orders === "object") {
+      Object.keys(it.orders).forEach(function (k) {
+        if (valid[k] && typeof it.orders[k] === "number" && isFinite(it.orders[k])) clean[k] = it.orders[k];
+      });
+    }
+    it.orders = clean;
+  });
+  // 顶层分组（根 = 无有效父，排除未分类）；为每个分组补齐并压实组内顺序
+  var byId = Object.create(null);
+  (lists || []).forEach(function (l) { byId[l.id] = l; });
+  (lists || []).filter(function (l) {
+    return l.id !== UNCAT_ID && (!l.parentId || !byId[l.parentId]);
+  }).forEach(function (root) {
+    function subtree(id, out, seen) {
+      if (seen[id]) return out;
+      seen[id] = true; out.push(id);
+      (lists || []).forEach(function (c) { if (c.parentId === id) subtree(c.id, out, seen); });
+      return out;
+    }
+    var ids = subtree(root.id, [], Object.create(null));
+    var inSet = Object.create(null);
+    ids.forEach(function (x) { inSet[x] = true; });
+    var group = items.filter(function (it) {
+      return it.listIds.some(function (lid) { return !!inSet[lid]; });
+    }).sort(cmpItemInList(root.id));
+    group.forEach(function (it, i) { it.orders[root.id] = i * 10; });
+  });
+}
+function isNameTaken(lists, name, exceptId) {
+  name = String(name == null ? "" : name).trim();
+  return lists.some(function (l) { return l.id !== exceptId && l.name === name; });
+}
+function normalize(raw, stats) {
+  // 修复读入数据，确保不变量：id 唯一、名字唯一、listIds 有效且非空、无悬空引用、未分类存在、url 合法
+  var rejected = 0;
+  var d = raw && typeof raw === "object" ? raw : {};
+  // 列表：按 id 去重（保留 updatedAt 较新者），再按名字去重（保留先出现者）
+  var listMap = Object.create(null);
+  var listSeq = Object.create(null); // id → 原始出现顺序，用于旧数据无 order 时的迁移
+  var seq = 0;
+  (Array.isArray(d.lists) ? d.lists : []).forEach(function (l) {
+    if (!l || typeof l.id !== "string" || typeof l.name !== "string" || !l.id) return;
+    var nm = String(l.name).slice(0, 40);
+    var prev = Object.prototype.hasOwnProperty.call(listMap, l.id) ? listMap[l.id] : null;
+    var ts = Number(l.updatedAt) || now();
+    var pid = (typeof l.parentId === "string" && l.parentId && l.parentId !== l.id) ? l.parentId : null;
+    if (!Object.prototype.hasOwnProperty.call(listSeq, l.id)) listSeq[l.id] = seq++;
+    if (!prev || ts > prev.updatedAt) {
+      listMap[l.id] = {
+        id: l.id, name: nm, parentId: pid,
+        order: (typeof l.order === "number" && isFinite(l.order)) ? l.order : undefined,
+        updatedAt: ts
+      };
+    }
+  });
+  var lists = [];
+  var usedNames = Object.create(null);
+  Object.keys(listMap).forEach(function (id) {
+    var l = listMap[id];
+    if (Object.prototype.hasOwnProperty.call(usedNames, l.name)) return; // 名字去重
+    usedNames[l.name] = true; lists.push(l);
+  });
+  if (!lists.some(function (l) { return l.id === UNCAT_ID; })) {
+    lists.unshift({ id: UNCAT_ID, name: "未分类", parentId: null, order: 0, updatedAt: now() });
+  }
+  var uncat = lists.find(function (l) { return l.id === UNCAT_ID; });
+  if (uncat) { uncat.parentId = null; uncat.order = -1; } // 未分类永远在根且排在首位
+  var ids = Object.create(null); // 防原型键绕过（__proto__/constructor/toString）
+  lists.forEach(function (l) { ids[l.id] = true; });
+  function validListId(x) { return Object.prototype.hasOwnProperty.call(ids, x); }
+  // 父子结构：悬空父引用置根；断开环路（用原始快照判断，避免中途改动影响其他节点的判定）
+  lists.forEach(function (l) {
+    if (l.parentId && !validListId(l.parentId)) l.parentId = null;
+  });
+  var origParent = Object.create(null);
+  lists.forEach(function (l) { origParent[l.id] = l.parentId; });
+  lists.forEach(function (l) {
+    if (!l.parentId) return;
+    var seen = Object.create(null); seen[l.id] = true;
+    var cur = origParent[l.id], guard = 0;
+    while (cur && guard++ < lists.length) {
+      if (Object.prototype.hasOwnProperty.call(seen, cur)) { l.parentId = null; break; }
+      seen[cur] = true;
+      cur = origParent[cur] || null;
+    }
+    if (guard >= lists.length) l.parentId = null;
+  });
+  // 深度限制：最多两层。若某列表的父节点本身还有父（即形成第三层），将其提升到祖父；
+  // 反复收敛直至全树 ≤ MAX_DEPTH。存量数据（如导入的书签深层目录）在加载时自动拍平。
+  var byId = Object.create(null);
+  lists.forEach(function (l) { byId[l.id] = l; });
+  function depthOf(id) {
+    var n = 1, cur = byId[id], guard = 0;
+    while (cur && cur.parentId && guard++ < lists.length) { n++; cur = byId[cur.parentId]; }
+    return n;
+  }
+  lists.forEach(function (l) {
+    if (depthOf(l.id) <= MAX_DEPTH) return;
+    // 沿父链上溯到 depth=MAX_DEPTH 的祖先，把 l 挂到该祖先之下
+    var cur = byId[l.parentId], guard = 0;
+    while (cur && depthOf(cur.id) >= MAX_DEPTH && guard++ < lists.length) {
+      cur = cur.parentId ? byId[cur.parentId] : null;
+    }
+    l.parentId = cur ? cur.id : null;
+  });
+  // order 迁移：旧数据无 order 时按原数组出现顺序补，再统一重排为紧凑序列
+  lists.forEach(function (l) {
+    if (typeof l.order === "number" && isFinite(l.order)) return;
+    l.order = Object.prototype.hasOwnProperty.call(listSeq, l.id) ? listSeq[l.id] : 0;
+  });
+  renumberOrders(lists);
+  // 条目：按 id 去重（保留 updatedAt 较新者），过滤非法 URL
+  var itemMap = Object.create(null);
+  (Array.isArray(d.items) ? d.items : []).forEach(function (it) {
+    if (!it || typeof it.id !== "string" || !it.id || typeof it.url !== "string" || !isValidUrl(it.url)) {
+      rejected++; return;
+    }
+    var ts = Number(it.createdAt) || now();
+    var prev = Object.prototype.hasOwnProperty.call(itemMap, it.id) ? itemMap[it.id] : null;
+    if (prev && (Number(it.updatedAt) || ts) <= prev.updatedAt) return;
+    var lids = (Array.isArray(it.listIds) ? it.listIds : []).filter(validListId);
+    lids = lids.filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (lids.length === 0) lids = [UNCAT_ID];
+    // orders：逐目录顺序映射，只保留合法归属键（防原型键绕过）
+    var ord = Object.create(null);
+    if (it.orders && typeof it.orders === "object") {
+      lids.forEach(function (lid) {
+        if (Object.prototype.hasOwnProperty.call(it.orders, lid) &&
+            typeof it.orders[lid] === "number" && isFinite(it.orders[lid])) ord[lid] = it.orders[lid];
+      });
+    }
+    itemMap[it.id] = {
+      id: it.id, url: String(it.url), title: String(it.title == null ? "" : it.title).slice(0, 100),
+      note: String(it.note == null ? "" : it.note).slice(0, 500), listIds: lids, orders: ord,
+      createdAt: ts, updatedAt: Number(it.updatedAt) || ts
+    };
+  });
+  var items = [];
+  var seenItem = Object.create(null);
+  Object.keys(itemMap).forEach(function (id) { if (!Object.prototype.hasOwnProperty.call(seenItem, id)) { seenItem[id] = true; items.push(itemMap[id]); } });
+  normalizeItemOrders(items, lists); // 迁移旧数据（无 orders 时按 createdAt 倒序）并压实
+  if (stats) stats.rejectedUrls = rejected;
+  // 透传 placement 标记：导入时告知 applyPlacement 该数据已是目标结构（避免 flat 误展开二级目录）
+  if (raw && raw.placement === "keep") return { version: VERSION, placement: "keep", lists: lists, items: items };
+  return { version: VERSION, lists: lists, items: items };
+}
+function loadData() {
+  if (!storageOK) return data || emptyData(); // 降级：内存态数据
+  try {
+    var raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return emptyData();
+    var parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== VERSION) return emptyData();
+    return normalize(parsed);
+  } catch (e) {
+    corruptAtLoad = true; // 格式损坏：空数据 + 提示
+    return emptyData();
+  }
+}
+var data;
+var corruptAtLoad = false;
+function saveData(d) {
+  if (!storageOK) return false;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+    return true;
+  } catch (e) {
+    // 配额超限：提示并停止写入
+    showBanner("存储空间已满，本次修改未能保存。请导出 JSON 备份后清理部分收藏。", 2);
+    return false;
+  }
+}
+function commit() {
+  if (!storageOK) { // 只读降级：任何写操作先拦截
+    showBanner("当前为只读模式：浏览器存储不可用，修改不会保存，请导出备份。", 3);
+    return false;
+  }
+  var ok = saveData(data);
+  if (ok && data.items.length >= QUOTA_WARN) {
+    showBanner("收藏条目较多（" + data.items.length + " 条），建议导出 JSON 备份。", 1);
+  } else if (ok) {
+    clearBanner(1);
+  }
+  render();
+  return ok;
+}
+// 横幅优先级：0 无 / 1 条目较多 / 2 配额已满 / 3 只读模式（常驻）。数字越大越优先。
+var bannerLevel = 0;
+function showBanner(msg, level) {
+  level = level == null ? 1 : level;
+  if (level < bannerLevel) return; // 低优先级不覆盖高优先级
+  bannerLevel = level;
+  var b = document.getElementById("banner");
+  b.textContent = msg;
+  b.hidden = false;
+}
+function clearBanner(level) {
+  if (level != null && level !== bannerLevel) return;
+  bannerLevel = 0;
+  var b = document.getElementById("banner");
+  b.textContent = ""; b.hidden = true;
+}
+// 页面内确认弹窗：替代原生 window.confirm（部分浏览器/内嵌环境会拦截原生弹窗导致「点了没反应」）
+var confirmCb = null;
+function askConfirm(msg, cb) {
+  confirmCb = cb;
+  document.getElementById("confirm-msg").textContent = msg;
+  document.getElementById("confirm-modal").hidden = false;
+}
+function closeConfirm(run) {
+  document.getElementById("confirm-modal").hidden = true;
+  var cb = confirmCb; confirmCb = null;
+  if (run && cb) cb();
+}
+// 页面内提示弹窗：替代原生 alert（不阻塞、风格与确认框一致）
+function notice(msg, title) {
+  document.getElementById("notice-title").textContent = title || "提示";
+  document.getElementById("notice-msg").textContent = msg;
+  document.getElementById("notice-modal").hidden = false;
+}
+
+/* ---------- 领域函数：列表（T02-T04） ---------- */
+function isDescendant(parentId, candidateId) {
+  // candidateId 是否为 parentId 的后代（用于防止把父移到自己的子树下成环）
+  var cur = candidateId, guard = 0;
+  while (cur && guard++ < data.lists.length) {
+    if (cur === parentId) return true;
+    var p = data.lists.find(function (x) { return x.id === cur; });
+    cur = p ? p.parentId : null;
+  }
+  return false;
+}
+function listDepth(id) {
+  var n = 1, cur = data.lists.find(function (x) { return x.id === id; }), guard = 0;
+  while (cur && cur.parentId && guard++ < data.lists.length) { n++; cur = data.lists.find(function (x) { return x.id === cur.parentId; }); }
+  return n;
+}
+function createList(name, parentId) {
+  name = String(name == null ? "" : name).trim();
+  if (!name) return { ok: false, msg: "名称不能为空" };
+  if (name.length > 40) return { ok: false, msg: "名称不能超过 40 字符" };
+  if (isNameTaken(data.lists, name, null)) return { ok: false, msg: "名称已存在" };
+  parentId = (typeof parentId === "string" && data.lists.some(function (l) { return l.id === parentId; })) ? parentId : null;
+  if (parentId && listDepth(parentId) >= MAX_DEPTH) return { ok: false, msg: "目录最多两层，不能在第二层目录下再建子目录" };
+  var maxOrder = childrenOf(parentId).reduce(function (m, x) { return Math.max(m, Number(x.order) || 0); }, -10);
+  var l = { id: uuid(), name: name, parentId: parentId, order: maxOrder + 10, updatedAt: now() };
+  data.lists.push(l);
+  if (!commit()) { data.lists.pop(); return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true, value: l };
+}
+// 子树最大相对深度（自身记为 1），用于跨层级移动前的深度校验
+function subtreeMaxDepth(id) {
+  var max = 1;
+  (function walk(x, d, seen) {
+    if (seen[x]) return;
+    seen[x] = true;
+    if (d > max) max = d;
+    childrenOf(x).forEach(function (c) { walk(c.id, d + 1, seen); });
+  })(id, 1, Object.create(null));
+  return max;
+}
+function canReparent(id, newParent) {
+  var newDepth = newParent ? listDepth(newParent) + 1 : 1;
+  return newDepth + subtreeMaxDepth(id) - 1 <= MAX_DEPTH;
+}
+// position: 'before' | 'after' —— 与目标同级插入；'into' —— 成为目标子目录；'top' —— 顶层末尾
+function reorderList(id, targetId, position) {
+  var l = data.lists.find(function (x) { return x.id === id; });
+  if (!l || id === UNCAT_ID) return { ok: false, msg: "列表不存在或不可移动" };
+  var newParent = null;
+  if (position === "into") {
+    var t = data.lists.find(function (x) { return x.id === targetId; });
+    if (!t || targetId === UNCAT_ID) return { ok: false, msg: "不能移入该目录" };
+    newParent = targetId;
+  } else if (position !== "top") {
+    var t2 = data.lists.find(function (x) { return x.id === targetId; });
+    if (!t2) return { ok: false, msg: "目标列表不存在" };
+    newParent = t2.parentId || null;
+  }
+  if (newParent === id || isDescendant(id, newParent)) return { ok: false, msg: "不能移动到自己的子列表下" };
+  if (!canReparent(id, newParent)) return { ok: false, msg: "目录最多两层，无法移入该位置" };
+
+  var backup = JSON.stringify(data);
+  var oldParent = l.parentId || null;
+  var group = childrenOf(newParent).filter(function (x) { return x.id !== id; });
+  var idx;
+  if (position === "before") idx = group.findIndex(function (x) { return x.id === targetId; });
+  else if (position === "after") idx = group.findIndex(function (x) { return x.id === targetId; }) + 1;
+  else idx = group.length; // into / top 追加到末尾
+  if (idx < 0 || idx > group.length) idx = group.length;
+  group.splice(idx, 0, l);
+  group.forEach(function (x, i) { x.order = i * 10; });
+  l.parentId = newParent;
+  l.updatedAt = now();
+  if (oldParent !== newParent) childrenOf(oldParent).forEach(function (x, i) { x.order = i * 10; });
+  if (!commit()) { data = JSON.parse(backup); return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true };
+}
+function moveList(id, parentId) {
+  return reorderList(id, parentId, parentId ? "into" : "top");
+}
+function renameList(id, name) {
+  if (id === UNCAT_ID) return { ok: false, msg: "「未分类」列表不可重命名" };
+  name = String(name == null ? "" : name).trim();
+  if (!name) return { ok: false, msg: "名称不能为空" };
+  if (name.length > 40) return { ok: false, msg: "名称不能超过 40 字符" };
+  var l = data.lists.find(function (x) { return x.id === id; });
+  if (!l) return { ok: false, msg: "列表不存在" };
+  if (isNameTaken(data.lists, name, id)) return { ok: false, msg: "名称已存在" };
+  var oldName = l.name, oldTs = l.updatedAt;
+  l.name = name; l.updatedAt = now();
+  if (!commit()) { l.name = oldName; l.updatedAt = oldTs; return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true };
+}
+// 删除目录的确认文案：供 UI 层用页面内模态框展示（与删除收藏的确认框样式一致）
+function describeListDeletion(id) {
+  var self = data.lists.find(function (x) { return x.id === id; });
+  if (!self) return null;
+  var doomed = Object.create(null);
+  subtreeIds(id).forEach(function (x) { doomed[x] = true; });
+  var childCount = Object.keys(doomed).length - 1; // 不含自身
+  var itemCount = data.items.filter(function (it) {
+    return it.listIds.length > 0 && it.listIds.every(function (l) { return !!doomed[l]; });
+  }).length;
+  var msg = "确认删除列表「" + self.name + "」？";
+  if (childCount) msg += "\n其下 " + childCount + " 个子列表会一并删除。";
+  msg += "\n其中 " + itemCount + " 条仅属于这些目录的收藏也会被删除；同时属于其他目录的收藏会保留。";
+  return { msg: msg, childCount: childCount, itemCount: itemCount };
+}
+function deleteList(id) {
+  if (id === UNCAT_ID) return { ok: false, msg: "「未分类」列表不可删除" };
+  var self = data.lists.find(function (x) { return x.id === id; });
+  if (!self) return { ok: false, msg: "列表不存在" };
+  var parent = self.parentId || null;
+  // 级联范围：目标目录及其所有后代（防环由 subtreeIds 保证）
+  var doomed = Object.create(null);
+  subtreeIds(id).forEach(function (x) { doomed[x] = true; });
+  // 统计将被删除的收藏：归属全部落在被删子树内的条目（多归属但仍有树外归属者保留）
+  var toDeleteItems = data.items.filter(function (it) {
+    return it.listIds.length > 0 && it.listIds.every(function (l) { return !!doomed[l]; });
+  });
+  var backup = JSON.stringify(data);
+  // 删除收藏本体（仅全部归属都在被删子树内的）
+  var delSet = Object.create(null);
+  toDeleteItems.forEach(function (it) { delSet[it.id] = true; });
+  data.items = data.items.filter(function (it) { return !delSet[it.id]; });
+  // 其余收藏：移除被删目录归属并清对应 order（这些条目必有树外归属，不会变空）
+  data.items.forEach(function (it) {
+    var keepLids = it.listIds.filter(function (l) { return !doomed[l]; });
+    if (keepLids.length === it.listIds.length) return;
+    it.listIds = keepLids;
+    if (it.orders && typeof it.orders === "object") {
+      Object.keys(doomed).forEach(function (k) { delete it.orders[k]; });
+    }
+    it.updatedAt = now();
+  });
+  // 删除子树所有列表
+  data.lists = data.lists.filter(function (l) { return !doomed[l.id]; });
+  renumberOrders(data.lists);
+  if (doomed[currentList]) currentList = parent && !doomed[parent] ? parent : ALL_ID;
+  if (!commit()) { data = JSON.parse(backup); return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true, deletedLists: Object.keys(doomed).length, deletedItems: toDeleteItems.length };
+}
+
+/* ---------- 领域函数：收藏项（T05-T07） ---------- */
+function assignListIds(ids) {
+  var valid = (Array.isArray(ids) ? ids : []).filter(function (x) {
+    return data.lists.some(function (l) { return l.id === x; });
+  });
+  valid = valid.filter(function (x, i, a) { return a.indexOf(x) === i; });
+  return valid.length ? valid : [UNCAT_ID];
+}
+function createItem(f) {
+  if (!isValidUrl(f.url)) return { ok: false, msg: "URL 必须以 http:// 或 https:// 开头" };
+  var title = String(f.title == null ? "" : f.title).trim();
+  if (!title) return { ok: false, msg: "标题不能为空" };
+  if (title.length > 100) return { ok: false, msg: "标题不能超过 100 字符" };
+  var note = String(f.note == null ? "" : f.note).slice(0, 500);
+  var t = now();
+  var lids = assignListIds(f.listIds);
+  var ord = Object.create(null);
+  // order 键统一为所属顶层分组 root id（与 normalizeItemOrders / reorderItem 一致）
+  var rootsTouched = Object.create(null);
+  lids.forEach(function (lid) {
+    var root = groupRootOf(lid);
+    if (rootsTouched[root]) return; // 同一顶层分组只追加一次，避免同组多子目录覆盖
+    rootsTouched[root] = true;
+    var mids = groupMemberIds(root);
+    var peers = data.items.filter(function (x) { return x.listIds.some(function (l) { return !!mids[l]; }); });
+    var max = peers.reduce(function (m, x) { return Math.max(m, itemOrderIn(x, root) == null ? -10 : itemOrderIn(x, root)); }, -10);
+    ord[root] = max + 10; // 新收藏追加到所属顶层分组末尾
+  });
+  var it = { id: uuid(), url: f.url.trim(), title: title, note: note, listIds: lids, orders: ord, createdAt: t, updatedAt: t };
+  data.items.push(it);
+  if (!commit()) { data.items.pop(); return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true, value: it };
+}
+function updateItem(id, f) {
+  var it = data.items.find(function (x) { return x.id === id; });
+  if (!it) return { ok: false, msg: "收藏不存在" };
+  if (!isValidUrl(f.url)) return { ok: false, msg: "URL 必须以 http:// 或 https:// 开头" };
+  var title = String(f.title == null ? "" : f.title).trim();
+  if (!title) return { ok: false, msg: "标题不能为空" };
+  if (title.length > 100) return { ok: false, msg: "标题不能超过 100 字符" };
+  var backup = JSON.stringify(it);
+  it.url = f.url.trim(); it.title = title;
+  it.note = String(f.note == null ? "" : f.note).slice(0, 500);
+  var newLids = assignListIds(f.listIds);
+  // order 键统一为所属顶层分组 root id。保留仍在归属的分组 order；新增分组追加末尾；移除的分组清掉 order
+  var ord = Object.create(null);
+  var rootsTouched = Object.create(null);
+  newLids.forEach(function (lid) {
+    var root = groupRootOf(lid);
+    if (rootsTouched[root]) return;
+    rootsTouched[root] = true;
+    var old = itemOrderIn(it, root);
+    if (old !== null) { ord[root] = old; return; }
+    var mids = groupMemberIds(root);
+    var peers = data.items.filter(function (x) { return x.id !== id && x.listIds.some(function (l) { return !!mids[l]; }); });
+    var max = peers.reduce(function (m, x) { return Math.max(m, itemOrderIn(x, root) == null ? -10 : itemOrderIn(x, root)); }, -10);
+    ord[root] = max + 10;
+  });
+  it.listIds = newLids; it.orders = ord;
+  it.updatedAt = now();
+  if (!commit()) { var o = JSON.parse(backup); it.url = o.url; it.title = o.title; it.note = o.note; it.listIds = o.listIds; it.orders = o.orders; it.updatedAt = o.updatedAt; return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true };
+}
+function deleteItem(id, skipConfirm) {
+  var idx = data.items.findIndex(function (x) { return x.id === id; });
+  if (idx < 0) return { ok: false, msg: "收藏不存在" };
+  if (!skipConfirm && !window.confirm("确认删除收藏「" + data.items[idx].title + "」？")) return { ok: false, msg: "已取消" };
+  var removed = data.items.splice(idx, 1)[0];
+  if (!commit()) { data.items.splice(idx, 0, removed); return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true };
+}
+function removeItemFromList(itemId, listId) {
+  var it = data.items.find(function (x) { return x.id === itemId; });
+  if (!it) return { ok: false, msg: "收藏不存在" };
+  var backup = JSON.stringify(it);
+  it.listIds = it.listIds.filter(function (x) { return x !== listId; });
+  if (it.listIds.length === 0) it.listIds.push(UNCAT_ID);
+  it.updatedAt = now();
+  if (!commit()) { var o = JSON.parse(backup); it.listIds = o.listIds; it.updatedAt = o.updatedAt; return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true };
+}
+// 孤儿收藏：归属仅剩「未分类」（listIds 为空或只含 UNCAT_ID），这类条目在左栏与内容区都不显示，
+// 但仍计入「收藏总数」。多归属（含任一有效目录）的条目不算孤儿。
+function findOrphans() {
+  return data.items.filter(function (it) {
+    return !it.listIds || it.listIds.length === 0 ||
+      it.listIds.every(function (lid) { return lid === UNCAT_ID; });
+  });
+}
+// 清理孤儿收藏：删除全部仅归属「未分类」的条目。返回删除数量；存储失败则回滚。
+function purgeOrphans() {
+  var orphans = findOrphans();
+  if (!orphans.length) return { ok: true, purged: 0 };
+  var delSet = Object.create(null);
+  orphans.forEach(function (it) { delSet[it.id] = true; });
+  var backup = JSON.stringify(data);
+  data.items = data.items.filter(function (it) { return !delSet[it.id]; });
+  if (!commit()) { data = JSON.parse(backup); return { ok: false, purged: 0, msg: "存储不可用，修改未保存" }; }
+  return { ok: true, purged: orphans.length };
+}
+
+/* ---------- 查询（T08-T09） ---------- */
+function getItemsByList(listId) {
+  var arr = listId === ALL_ID
+    ? data.items.slice()
+    : data.items.filter(function (it) { return it.listIds.indexOf(listId) >= 0; });
+  // 目录视图按所属顶层分组的 order 排（orders 键统一为 root id，与 reorderItem 写入一致）；
+  // 子目录本身不单独持有 order，必须换算到 root，否则读到 orders[子目录id] 永远为空 → 回退创建倒序，拖拽看似无效。
+  // 全局视图沿用创建时间倒序（R18）
+  return arr.sort(listId === ALL_ID
+    ? function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }
+    : cmpItemInList(groupRootOf(listId)));
+}
+// 某目录所属的顶层分组根 id（排序键）
+function groupRootOf(listId) {
+  var path = listPath(listId);
+  return path.length ? path[0].id : listId;
+}
+// 某分组根的子树 id 集合（含根）
+function groupMemberIds(rootId) {
+  var out = Object.create(null);
+  subtreeIds(rootId).forEach(function (id) { out[id] = true; });
+  return out;
+}
+// 卡片移动：sourceGroup 为卡片当前分组根（排序键/移出归属），targetList 为目标目录 id。
+// position=before/after（相对 targetItem）/end（追加到目标分组末尾）。移动语义=移出源分组全部归属、加入目标目录。
+function reorderItem(itemId, sourceGroup, targetList, targetItemId, position) {
+  var it = data.items.find(function (x) { return x.id === itemId; });
+  if (!it) return { ok: false, msg: "收藏不存在" };
+  if (itemId === targetItemId) return { ok: false, msg: "不能拖到自己身上" };
+  if (!data.lists.some(function (l) { return l.id === targetList; })) return { ok: false, msg: "目标目录不存在" };
+  if (!data.lists.some(function (l) { return l.id === sourceGroup; })) return { ok: false, msg: "源目录不存在" };
+  var targetGroup = groupRootOf(targetList);
+  var backup = JSON.stringify(data);
+  if (sourceGroup !== targetGroup) {
+    // 移出源分组子树的所有归属，加入目标目录（移动语义，不留源分组残留）
+    var srcSet = groupMemberIds(sourceGroup);
+    it.listIds = it.listIds.filter(function (x) { return !srcSet[x]; });
+    if (it.orders) Object.keys(srcSet).forEach(function (k) { delete it.orders[k]; });
+    if (it.listIds.indexOf(targetList) < 0) it.listIds.push(targetList);
+  }
+  if (it.listIds.length === 0) it.listIds.push(UNCAT_ID);
+  if (!it.orders || typeof it.orders !== "object") it.orders = Object.create(null);
+  // 目标分组内按 targetItem 位置重排（peers = 归属目标分组子树的全部条目）
+  var tSet = groupMemberIds(targetGroup);
+  var peers = data.items.filter(function (x) {
+    return x.id !== itemId && x.listIds.some(function (lid) { return tSet[lid]; });
+  }).sort(cmpItemInList(targetGroup));
+  var idx;
+  if (position === "before" || position === "after") {
+    idx = peers.findIndex(function (x) { return x.id === targetItemId; });
+    if (idx < 0) idx = peers.length;
+    else if (position === "after") idx++;
+  } else idx = peers.length;
+  if (idx < 0 || idx > peers.length) idx = peers.length;
+  peers.splice(idx, 0, it);
+  peers.forEach(function (x, i) { x.orders[targetGroup] = i * 10; });
+  // 源分组剩余项压紧
+  if (sourceGroup !== targetGroup) {
+    var sSet = groupMemberIds(sourceGroup);
+    data.items.filter(function (x) { return x.listIds.some(function (lid) { return sSet[lid]; }); })
+      .sort(cmpItemInList(sourceGroup)).forEach(function (x, i) { x.orders[sourceGroup] = i * 10; });
+  }
+  it.updatedAt = now();
+  if (!commit()) { data = JSON.parse(backup); return { ok: false, msg: "存储不可用，修改未保存" }; }
+  return { ok: true };
+}
+function searchItems(keyword, scope, listId, field) {
+  if (scope === "list" && !listId) { showBanner("搜索作用域为列表时必须指定列表 id。", 1); return []; }
+  var base = scope === "list" ? getItemsByList(listId) : getItemsByList(ALL_ID);
+  var kw = String(keyword == null ? "" : keyword).trim().toLowerCase();
+  if (!kw) return base;
+  return base.filter(function (it) {
+    var text = field === 'title' ? it.title
+      : field === 'url' ? it.url
+      : field === 'note' ? it.note
+      : (it.title + " " + it.url + " " + it.note);
+    return String(text == null ? '' : text).toLowerCase().indexOf(kw) >= 0;
+  });
+}
+
+/* ---------- UI 渲染（T02-T09） ---------- */
+var currentList = ALL_ID;
+var activeSub = ALL_ID; // 兼容旧引用（已由 subSel 取代）
+var subSel = Object.create(null); // 每个顶层分区的子目录标签选中项：key=rootId, value=子目录id（缺省=ALL_ID 全部）
+var searchField = 'all'; // Hero 搜索字段（all/title/url/note，内存态）
+var collapsed = Object.create(null); // 折叠状态（内存态，按 id）
+var ICO_COLORS = ['#7c5cff','#3f8cff','#f06292','#26a69a','#ef6c00','#5c6bc0','#43a047','#8e24aa'];
+function listIcon(name) {
+  var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return { bg: ICO_COLORS[h % ICO_COLORS.length], ch: escapeHtml((name || '?').trim().charAt(0).toUpperCase() || '?') };
+}
+function listName(id) {
+  if (id === ALL_ID) return "全部";
+  var l = data.lists.find(function (x) { return x.id === id; });
+  return l ? l.name : "未分类";
+}
+function listPath(id) {
+  // 返回从根到该列表的路径数组（不含 ALL_ID）
+  var path = [], cur = data.lists.find(function (x) { return x.id === id; }), guard = 0;
+  while (cur && guard++ < data.lists.length) {
+    path.unshift(cur);
+    cur = cur.parentId ? data.lists.find(function (x) { return x.id === cur.parentId; }) : null;
+  }
+  return path;
+}
+function childrenOf(parentId) {
+  return data.lists.filter(function (l) { return (l.parentId || null) === parentId; }).sort(cmpOrder);
+}
+// 收集某目录及其所有后代的 id（前序，防环）
+function subtreeIds(rootId) {
+  var out = [], seen = Object.create(null);
+  (function walk(id) {
+    if (seen[id]) return;
+    seen[id] = true; out.push(id);
+    childrenOf(id).forEach(function (c) { walk(c.id); });
+  })(rootId);
+  return out;
+}
+function renderLists() {
+  var box = document.getElementById("lists");
+  var html = '';
+  // 只渲染用户创建的分类树；「全部」「未分类」内置入口已隐藏
+  function renderNodes(parentId, depth) {
+    childrenOf(parentId).forEach(function (l) {
+      if (l.id === UNCAT_ID) return; // 未分类不显示
+      var kids = childrenOf(l.id);
+      // 默认折叠：只有显式展开过（collapsed[id]===false，如用户点开或拖入子目录后）才展开
+      var isCollapsed = collapsed[l.id] !== false;
+      var cnt = kids.length ? subtreeIds(l.id).reduce(function (n, lid) {
+        return n + getItemsByList(lid).length;
+      }, 0) : getItemsByList(l.id).length; // 父目录显示子树合计，与汇总视图一致
+      var fixed = l.id === UNCAT_ID;
+      var indent = depth * 14;
+      var ico = listIcon(l.name);
+      html += '<div class="list-item' + (currentList === l.id ? ' active' : '') + '" data-id="' + escapeHtml(l.id) + '" title="长按可拖动排序或跨目录移动" style="padding-left:' + (9 + indent) + 'px">'
+            + '<span class="tw" data-act="twist" data-id="' + escapeHtml(l.id) + '">' + (kids.length ? (isCollapsed ? '▸' : '▾') : '·') + '</span>'
+            + '<span class="li-ico" style="background:' + ico.bg + '">' + ico.ch + '</span>'
+            + '<span class="name">' + escapeHtml(l.name) + '</span><span class="cnt">' + cnt + '</span>'
+            + '<span class="idx">'
+            + (depth >= MAX_DEPTH - 1 ? '' : '<button data-act="addchild" data-id="' + escapeHtml(l.id) + '" title="新建子列表">+</button>')
+            + (fixed ? '' : '<button data-act="rename" data-id="' + escapeHtml(l.id) + '" title="重命名">✎</button>')
+            + (fixed ? '' : '<button data-act="del" data-id="' + escapeHtml(l.id) + '" title="删除">✕</button>')
+            + '</span></div>';
+      if (kids.length && !isCollapsed) renderNodes(l.id, depth + 1);
+    });
+  }
+  renderNodes(null, 0);
+  html += '<button class="new-list" id="btn-newlist">+ 新建顶层列表</button>';
+  var orphanCount = findOrphans().length;
+  if (orphanCount) {
+    html += '<button class="purge-btn" id="btn-purge">清理 ' + orphanCount + ' 条无效收藏</button>';
+  }
+  html += '<div class="drag-hint">长按目录拖动排序；拖到其他目录中部可移为其子目录</div>';
+  box.innerHTML = html;
+  // 事件
+  Array.prototype.forEach.call(box.querySelectorAll(".list-item"), function (el) {
+    el.addEventListener("click", function (e) {
+      if (Date.now() - lastDragEnd < 320) return; // 长按拖拽结束后抑制随之而来的 click
+      if (e.target.closest(".idx button") || e.target.closest(".tw")) return;
+      currentList = el.getAttribute("data-id");
+      activeSub = ALL_ID;
+      // 同步右侧分区标签：点顶层→该分区默认选中第一个子目录；点子目录→切到该子目录并收敛卡片
+      var path = listPath(currentList);
+      var rootId = path.length ? path[0].id : currentList;
+      if (path.length > 1) {
+        subSel[rootId] = path[1].id;
+      } else {
+        var firstChild = childrenOf(rootId).filter(function (l) { return l.id !== UNCAT_ID; })[0];
+        subSel[rootId] = firstChild ? firstChild.id : ALL_ID;
+      }
+      renderLists();          // 刷新左栏高亮
+      renderContent();        // 重绘内容区，让分区标签高亮与卡片收敛与左栏同步
+      scrollToGroup(currentList); // 滚动定位到对应分区
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-act]"), function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
+      if (act === "twist") { collapsed[id] = collapsed[id] === false; renderLists(); } // 默认折叠：点开设为展开(false)，再点设回折叠(true)
+      else if (act === "rename") openListModal(id);
+      else if (act === "addchild") openListModal(null, id);
+      else if (act === "del") {
+        // 复用页面内确认弹窗（与删除收藏一致），统计文案由领域层给出
+        var plan = describeListDeletion(id);
+        if (!plan) return;
+        askConfirm(plan.msg, function () { deleteList(id); });
+      }
+    });
+  });
+  document.getElementById("btn-newlist").addEventListener("click", function () { openListModal(null, null); });
+  var purgeBtn = document.getElementById("btn-purge");
+  if (purgeBtn) purgeBtn.addEventListener("click", function () {
+    var n = findOrphans().length;
+    askConfirm("检测到 " + n + " 条仅归属「未分类」、界面中不可见的收藏。\n确认永久删除这 " + n + " 条？此操作不可撤销，建议先导出 JSON 备份。", function () {
+      var res = purgeOrphans();
+      if (res.ok) notice("已清理 " + res.purged + " 条无效收藏。", "清理完成");
+      else notice(res.msg || "清理失败", "清理失败");
+    });
+  });
+}
+function renderContent() {
+  var box = document.getElementById("content-list");
+  var kw = document.getElementById("search").value;
+  // 对齐导航站：内容区始终全量铺开所有收藏，按顶层目录分区；
+  // 左栏点击只做滚动定位（scrollToGroup），不过滤内容。搜索框仍按 kw 过滤。
+  var gSeen = Object.create(null);
+  var roots = data.lists.filter(function (l) {
+    if (l.id === UNCAT_ID) return false; // 未分类不展示
+    return !l.parentId || !data.lists.some(function (p) { return p.id === l.parentId; });
+  }).sort(cmpOrder); // 与左栏 childrenOf(null) 同口径：按 order 排序，保证两侧分区顺序一致
+  var kwLow = String(kw == null ? "" : kw).trim().toLowerCase();
+  var groups = roots.map(function (root) {
+    // 一次性收集该顶层分区子树内、匹配搜索的全部条目，统一按 root 的 order 排序。
+    // 不能再对每个 lid 单独 getItemsByList 后拼接：那样顺序按子目录分段，与 reorderItem 写的 root order 不对齐，
+    // 拖到 eth 子目录 tab 下时视觉顺序不随拖拽变化（看似拖不动）。
+    var inSet = Object.create(null);
+    subtreeIds(root.id).forEach(function (lid) { inSet[lid] = true; });
+    var its = data.items.filter(function (it) {
+      if (!it.listIds.some(function (lid) { return !!inSet[lid]; })) return false;
+      if (!kwLow) return true;
+      var text = searchField === 'title' ? it.title
+        : searchField === 'url' ? it.url
+        : searchField === 'note' ? it.note
+        : (it.title + " " + it.url + " " + it.note);
+      return String(text == null ? '' : text).toLowerCase().indexOf(kwLow) >= 0;
+    }).filter(function (it) {
+      if (gSeen[it.id]) return false; // 一条收藏同属多目录时只归第一个分区，避免重复
+      gSeen[it.id] = true; return true;
+    }).sort(cmpItemInList(root.id));
+    // 该顶层目录的直接子目录，用于分区标题下的子目录标签栏（对齐导航站）
+    var children = childrenOf(root.id).filter(function (l) { return l.id !== UNCAT_ID; });
+    return { id: root.id, name: root.name, items: its, children: children };
+  });
+  var total = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
+  var html = '';
+  if (data.items.length === 0) {
+    html += '<div class="empty"><div class="big">◇</div>还没有收藏，点右上角「+ 新增收藏」开始</div>'; // R16
+    box.innerHTML = html; return;
+  }
+  function cardHtml(it, groupId) {
+    var glyph = escapeHtml((it.title || it.url || "?").trim().charAt(0).toUpperCase() || "?");
+    var removableId = groupId || currentList;
+    // 描述行：备注优先，无备注则显示域名，匹配导航站「一行描述」
+    var desc = it.note ? it.note : (function(){ try { return new URL(it.url).hostname; } catch(e){ return it.url; } })();
+    var acts = '<div class="acts">'
+      + '<button type="button" data-act="edit" data-id="' + escapeHtml(it.id) + '" title="编辑">✎</button>'
+      + '<button type="button" data-act="del" data-id="' + escapeHtml(it.id) + '" class="danger" title="删除">✕</button>'
+      + (removableId !== ALL_ID && it.listIds.indexOf(removableId) >= 0
+         && !(removableId === UNCAT_ID && it.listIds.length === 1 && it.listIds[0] === UNCAT_ID)
+          ? '<button type="button" data-act="remove" data-id="' + escapeHtml(it.id) + '" data-list="' + escapeHtml(removableId) + '" title="移出本列表">↗</button>' : '')
+      + '</div>';
+    return '<a class="card" draggable="false" data-id="' + escapeHtml(it.id) + '" data-group="' + escapeHtml(groupId) + '" href="' + safeHref(it.url) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(it.url) + '（长按可拖动排序）">'
+      + acts
+      + '<span class="glyph">' + glyph + '</span>'
+      + '<span class="cbody">'
+      + '<span class="title">' + escapeHtml(it.title) + '</span>'
+      + '<span class="desc" title="' + escapeHtml(it.note || it.url) + '">' + escapeHtml(desc) + '</span>'
+      + '</span>'
+      + '</a>';
+  }
+  if (total === 0) {
+    html += '<div class="empty">' + (kw.trim() ? '无结果' : '还没有收藏，点右上角「+ 新增收藏」开始') + '</div>';
+  } else {
+    groups.forEach(function (g) {
+      if (!g.items.length) return; // 跳过空组
+      // 缺省选中第一个子目录（对齐导航站：默认落在第一个分类）；无子目录时回退到「全部」
+      var sel = subSel[g.id] || (g.children.length ? g.children[0].id : ALL_ID);
+      // 子目录标签栏：该顶层目录有直接子目录时出现；「全部」置于末位（对齐导航站那排标签）
+      var tabsHtml = '';
+      if (g.children.length) {
+        var btns = '';
+        g.children.forEach(function (c) {
+          btns += '<button type="button" data-sub="' + escapeHtml(c.id) + '"' + (sel === c.id ? ' class="active"' : '') + '>' + escapeHtml(c.name) + '</button>';
+        });
+        btns += '<button type="button" data-sub="' + ALL_ID + '"' + (sel === ALL_ID ? ' class="active"' : '') + '>全部</button>';
+        tabsHtml = '<div class="subtabs" data-root="' + escapeHtml(g.id) + '">' + btns + '</div>';
+      }
+      // 选中某子目录时只显示归属其子树、且仍在当前分区内的卡片（不跨分区重复）
+      var shown = g.items;
+      if (sel !== ALL_ID && g.children.some(function (c) { return c.id === sel; })) {
+        var sidSet = Object.create(null);
+        subtreeIds(sel).forEach(function (id) { sidSet[id] = true; });
+        shown = g.items.filter(function (it) {
+          return it.listIds.some(function (lid) { return !!sidSet[lid]; });
+        });
+      }
+      // 锚点 id 供左栏点击定位（scrollToGroup）；全量铺开视图不显示「移出本列表」
+      html += '<div class="card-group" id="grp-' + escapeHtml(g.id) + '" data-group="' + escapeHtml(g.id) + '">'
+            + '<h3 class="group-title"><span class="gi">▦</span>' + escapeHtml(g.name) + '<span class="sub">' + shown.length + ' 条</span></h3>'
+            + tabsHtml
+            + '<div class="card-grid" data-group="' + escapeHtml(g.id) + '">';
+      shown.forEach(function (it) { html += cardHtml(it, g.id); });
+      html += '</div></div>';
+    });
+  }
+  box.innerHTML = html;
+  Array.prototype.forEach.call(box.querySelectorAll(".acts button"), function (b) {
+    b.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation(); // 卡片整体是 <a>，动作按钮不能触发跳转
+      var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
+      if (act === "edit") openItemModal(id);
+      else if (act === "del") {
+        var it = data.items.find(function (x) { return x.id === id; });
+        askConfirm("确认删除收藏「" + (it ? it.title : id) + "」？", function () { deleteItem(id, true); });
+      }
+      else if (act === "remove") removeItemFromList(id, b.getAttribute("data-list") || currentList);
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".subtabs button"), function (b) {
+    b.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var root = b.parentNode.getAttribute("data-root");
+      subSel[root] = b.getAttribute("data-sub");
+      var main = document.getElementById("content"), st = main.scrollTop;
+      renderContent();             // 仅重绘内容区，各分区独立记住自己的标签选中项
+      main.scrollTop = st;         // 筛选后保留滚动位置，避免视口跳动
+    });
+  });
+}
+// 左栏点击 = 滚动定位到该目录所属顶层分区（对齐导航站：内容全量铺开，导航只是跳转）
+function scrollToGroup(listId) {
+  var main = document.getElementById("content");
+  if (listId === ALL_ID) { main.scrollTop = 0; return; }
+  var path = listPath(listId); // 顶层 root 到自身的路径
+  var rootId = path.length ? path[0].id : listId; // 点子目录时跳到其顶层分区（附近）
+  var target = document.getElementById("grp-" + rootId);
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function renderOverview() {
+  var box = document.getElementById("overview");
+  var roots = data.lists.filter(function (l) { return l.id !== UNCAT_ID && (!l.parentId || !data.lists.some(function (p) { return p.id === l.parentId; })); });
+  var recent = data.items.slice().sort(function (a, b) { return b.createdAt - a.createdAt; })[0];
+  var cards = [
+    { n: data.items.length, label: '收藏总数', bg: 'linear-gradient(135deg,#7c5cff,#5b6cff)', act: 'all' },
+    { n: roots.length, label: '分类目录', bg: 'linear-gradient(135deg,#26a69a,#43a047)', act: 'all' },
+    { n: recent ? (recent.title || '—') : '—', label: '最近收藏', bg: 'linear-gradient(135deg,#f06292,#ef6c00)', act: '' }
+  ];
+  box.innerHTML = cards.map(function (c) {
+    var isText = typeof c.n === 'string';
+    return '<div class="ov-card" style="background:' + c.bg + '"' + (c.act ? ' data-ov="' + c.act + '"' : '') + '>'
+      + '<span class="ov-num"' + (isText ? ' style="font-size:15px"' : '') + '>' + escapeHtml(String(c.n)) + '</span>'
+      + '<span class="ov-label">' + c.label + '</span></div>';
+  }).join('');
+  Array.prototype.forEach.call(box.querySelectorAll("[data-ov]"), function (el) {
+    el.addEventListener("click", function () {
+      currentList = ALL_ID; activeSub = ALL_ID;
+      renderLists(); scrollToGroup(ALL_ID); // 回到全量视图顶部
+    });
+  });
+}
+function render() {
+  if (!storageOK) showBanner("当前为临时模式：浏览器存储不可用，刷新后数据将丢失，请及时导出备份。");
+  renderLists();
+  renderOverview();
+  renderContent();
+}
+
+/* ---------- 收藏表单（T05-T06） ---------- */
+var editingItemId = null;
+function openItemModal(id) {
+  editingItemId = id;
+  var it = id ? data.items.find(function (x) { return x.id === id; }) : null;
+  document.getElementById("item-modal-title").textContent = it ? "编辑收藏" : "新增收藏";
+  document.getElementById("f-url").value = it ? it.url : "";
+  document.getElementById("f-title").value = it ? it.title : "";
+  document.getElementById("f-note").value = it ? it.note : "";
+  document.getElementById("f-url-err").textContent = "";
+  document.getElementById("f-title-err").textContent = "";
+  var box = document.getElementById("f-lists");
+  var cbHtml = '';
+  (function walk(parentId, depth) {
+    childrenOf(parentId).forEach(function (l) {
+      if (l.id === UNCAT_ID) return; // 未分类不作为可选归属
+      var checked = it ? (it.listIds.indexOf(l.id) >= 0) : (currentList !== ALL_ID && currentList === l.id);
+      cbHtml += '<label style="padding-left:' + (depth * 14) + 'px"><input type="checkbox" value="' + escapeHtml(l.id) + '"' + (checked ? ' checked' : '') + '> ' + escapeHtml(l.name) + '</label>';
+      walk(l.id, depth + 1);
+    });
+  })(null, 0);
+  box.innerHTML = cbHtml;
+  document.getElementById("item-modal").hidden = false;
+  document.getElementById("f-url").focus();
+}
+function closeItemModal() { document.getElementById("item-modal").hidden = true; editingItemId = null; }
+function submitItem() {
+  var url = document.getElementById("f-url").value;
+  var title = document.getElementById("f-title").value;
+  var note = document.getElementById("f-note").value;
+  var ids = Array.prototype.slice.call(document.querySelectorAll("#f-lists input:checked")).map(function (x) { return x.value; });
+  var r;
+  if (editingItemId) r = updateItem(editingItemId, { url: url, title: title, note: note, listIds: ids });
+  else r = createItem({ url: url, title: title, note: note, listIds: ids });
+  if (!r.ok) {
+    if (!isValidUrl(url)) document.getElementById("f-url-err").textContent = r.msg;
+    else document.getElementById("f-title-err").textContent = r.msg;
+    return;
+  }
+  closeItemModal();
+}
+
+/* ---------- 列表表单（T02-T03） ---------- */
+var editingListId = null;
+var defaultParentId = null;
+function openListModal(id, parentId) {
+  editingListId = id;
+  defaultParentId = parentId || null;
+  var l = id ? data.lists.find(function (x) { return x.id === id; }) : null;
+  document.getElementById("list-modal-title").textContent = l ? "重命名列表" : "新建列表";
+  document.getElementById("f-listname").value = l ? l.name : "";
+  document.getElementById("f-listname-err").textContent = "";
+  // 父列表下拉：重命名时排除自身与后代（防成环）
+  var sel = document.getElementById("f-parent");
+  var opts = '<option value="">（顶层）</option>';
+  (function walk(pid, depth) {
+    childrenOf(pid).forEach(function (x) {
+      if (l && (x.id === l.id || isDescendant(l.id, x.id))) return;
+      var chosen = l ? (l.parentId === x.id) : (defaultParentId === x.id);
+      opts += '<option value="' + escapeHtml(x.id) + '"' + (chosen ? ' selected' : '') + '>' + new Array(depth + 1).join('　') + escapeHtml(x.name) + '</option>';
+      // 目录最多两层：只列顶层作为可选父，不再深入（否则会造出第三层）
+      if (depth + 1 < MAX_DEPTH - 1) walk(x.id, depth + 1);
+    });
+  })(null, 0);
+  sel.innerHTML = opts;
+  document.getElementById("list-modal").hidden = false;
+  document.getElementById("f-listname").focus();
+}
+function closeListModal() { document.getElementById("list-modal").hidden = true; editingListId = null; defaultParentId = null; }
+function submitList() {
+  var name = document.getElementById("f-listname").value;
+  var parentId = document.getElementById("f-parent").value || null;
+  var r;
+  if (editingListId) {
+    r = renameList(editingListId, name);
+    if (r.ok && parentId !== (data.lists.find(function (x) { return x.id === editingListId; }) || {}).parentId) {
+      r = moveList(editingListId, parentId);
+    }
+  } else {
+    r = createList(name, parentId);
+  }
+  if (!r.ok) { document.getElementById("f-listname-err").textContent = r.msg; return; }
+  closeListModal();
+}
+
+/* ---------- 导出（T10） ---------- */
+function exportJSON() {
+  var url = null;
+  try {
+    var payload = JSON.stringify({ version: VERSION, lists: data.lists, items: data.items }, null, 2);
+    var d = new Date();
+    var ymd = "" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
+    var blob = new Blob([payload], { type: "application/json" });
+    url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "keepsake-" + ymd + ".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  } catch (e) {
+    showBanner("导出失败，请检查浏览器下载权限。", 2);
+  } finally {
+    if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+}
+
+/* ---------- 导入：两阶段合并（T11） ---------- */
+var pendingImport = null;
+var conflictChoices = {};
+var pendingRaw = null;        // 保存 normalize 后的原始 incoming，供切换放置方式时重算
+var pendingFileName = "";
+var pendingRejected = 0;
+function placementOpts() {
+  var sel = document.querySelector('input[name="place-mode"]:checked');
+  var nameEl = document.getElementById("import-top-name");
+  return { mode: (sel && sel.value) || "flat", topName: (nameEl && nameEl.value) || "" };
+}
+// 切换放置方式：用保存的原始 incoming 重新应用放置策略并刷新预览（不落库）
+function rebuildPlacementPreview() {
+  if (!pendingRaw) return;
+  var o = placementOpts();
+  var nameEl = document.getElementById("import-top-name");
+  if (nameEl) nameEl.disabled = (o.mode !== "nest");
+  pendingImport = buildMerge(applyPlacement(pendingRaw, o.mode, o.topName, pendingFileName));
+  pendingImport.rejectedUrls = pendingRejected;
+  showImportPreview();
+}
+// 契约函数：importJSON(file) -> Promise<ImportResult>，阶段一只解析+合并预览，不落库
+function importJSON(file) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var incoming = JSON.parse(String(reader.result));
+        if (!incoming || incoming.version !== VERSION || !Array.isArray(incoming.lists) || !Array.isArray(incoming.items)) {
+          reject(new Error("文件格式不正确或版本不兼容")); return;
+        }
+        var stats = {};
+        var clean = normalize(incoming, stats);
+        pendingRaw = clean;
+        pendingFileName = (file && file.name) || "";
+        pendingRejected = stats.rejectedUrls || 0;
+        var o = placementOpts(); // 默认 flat；预览弹窗中可切换并触发 rebuildPlacementPreview
+        var result = buildMerge(applyPlacement(clean, o.mode, o.topName, pendingFileName));
+        result.rejectedUrls = pendingRejected;
+        resolve(result);
+      } catch (e) { reject(e); }
+    };
+    reader.onerror = function () { reject(new Error("读取文件失败")); };
+    reader.readAsText(file);
+  });
+}
+// 导入放置方式：源 JSON 若带「顶层包装 + 子目录」结构，按选择平铺或归拢到单个顶层目录
+// mode: 'flat' 把包装下的子目录提升为一级目录（默认） | 'nest' 归拢到一个新建/指定顶层目录
+function applyPlacement(raw, mode, topName, fileName) {
+  var lists = (raw.lists || []).map(function (l) {
+    return { id: l.id, name: l.name, parentId: l.parentId || null, order: l.order, updatedAt: l.updatedAt };
+  });
+  var items = (raw.items || []).map(function (it) {
+    return { id: it.id, url: it.url, title: it.title, note: it.note,
+             listIds: it.listIds.slice(), orders: copyOrders(it.orders),
+             createdAt: it.createdAt, updatedAt: it.updatedAt };
+  });
+  // placement:keep —— 源数据本身已是目标两层结构（如带子分类的导航导出），
+  // flat 模式保持原层级，不再把子目录提升为一级；nest 仍归拢到新建顶层容器。
+  if (raw.placement === "keep" && mode !== "nest") {
+    return { version: VERSION, lists: lists, items: items };
+  }
+  var idSet = Object.create(null);
+  lists.forEach(function (l) { idSet[l.id] = true; });
+  // 源数据的根：parentId 为空或指向不存在的目录（悬空父视作根）
+  var roots = lists.filter(function (l) { return !l.parentId || !idSet[l.parentId]; });
+  var contentIds = [], expanded = []; // 内容目录（要作为一级）、被展开丢弃的包装根
+  roots.forEach(function (r) {
+    var kids = lists.filter(function (l) { return l.parentId === r.id; });
+    if (kids.length) {
+      kids.forEach(function (k) { contentIds.push(k.id); });
+      expanded.push(r.id);
+    } else {
+      contentIds.push(r.id);
+    }
+  });
+  var topId = null;
+  if (mode === "nest") {
+    var reuse = (roots.length === 1 && expanded.length === 1) ? roots[0] : null;
+    var nm = String(topName || "").trim() || String(fileName || "").replace(/\.json$/i, "") || "导入收藏";
+    if (reuse) {
+      topId = reuse.id;
+      reuse.name = nm.slice(0, 40);
+      reuse.parentId = null;
+    } else {
+      topId = "import-top-" + uuid();
+      lists.push({ id: topId, name: nm.slice(0, 40), parentId: null, order: 0, updatedAt: now() });
+    }
+    // 顶层容器必须排在前面，buildMerge 才能先建父再挂子
+    var ti = lists.findIndex(function (l) { return l.id === topId; });
+    if (ti > 0) lists.unshift(lists.splice(ti, 1)[0]);
+  }
+  lists.forEach(function (l) { if (contentIds.indexOf(l.id) >= 0) l.parentId = topId; });
+  // 丢弃被展开的包装根（复用为顶层容器的除外）
+  lists = lists.filter(function (l) { return expanded.indexOf(l.id) < 0 || l.id === topId; });
+  // 收藏归属与顺序键同步：指向被丢弃包装根的改挂未分类
+  items.forEach(function (it) {
+    var seen = Object.create(null), out = [];
+    it.listIds.forEach(function (lid) {
+      var mapped = (expanded.indexOf(lid) >= 0 && lid !== topId) ? UNCAT_ID : lid;
+      if (!seen[mapped]) { seen[mapped] = true; out.push(mapped); }
+    });
+    it.listIds = out.length ? out : [UNCAT_ID];
+    var no = Object.create(null);
+    if (it.orders && typeof it.orders === "object") {
+      Object.keys(it.orders).forEach(function (k) {
+        var mapped = (expanded.indexOf(k) >= 0 && k !== topId) ? UNCAT_ID : k;
+        if (it.listIds.indexOf(mapped) >= 0) no[mapped] = it.orders[k];
+      });
+    }
+    it.orders = no;
+  });
+  return { version: VERSION, lists: lists, items: items };
+}
+function buildMerge(inc) {
+  // 阶段一：按 id 合并，listIds 取并集，不落库
+  var lists = data.lists.map(function (l) { return { id: l.id, name: l.name, parentId: l.parentId || null, order: l.order, updatedAt: l.updatedAt }; });
+  var listById = Object.create(null); // 防原型键绕过
+  lists.forEach(function (l) { listById[l.id] = l; });
+  function hasList(id) { return Object.prototype.hasOwnProperty.call(listById, id); }
+  var conflicts = [];
+  var addedLists = 0, addedItems = 0;
+  inc.lists.forEach(function (il) {
+    if (il.id === UNCAT_ID) return; // 未分类以本地为准
+    if (!hasList(il.id)) {
+      // 重名校验：名字被占用则转为冲突，交人工裁决（严重3）
+      if (isNameTaken(lists, il.name, null)) {
+        conflicts.push({
+          key: "listname:" + il.id, kind: "listname", id: il.id, label: "列表重名：" + il.name,
+          localName: "(本地已存在同名列表)", incomingName: il.name, incomingId: il.id,
+          localUpdatedAt: 0, incomingUpdatedAt: il.updatedAt
+        });
+        return;
+      }
+      var pid = (typeof il.parentId === "string" && (il.parentId === UNCAT_ID || hasList(il.parentId))) ? il.parentId : null;
+      // 导入的新列表按源文件顺序追加到同级末尾，避免与本地 order 冲突互插
+      var copy = { id: il.id, name: il.name, parentId: pid, order: 1000000 + inc.lists.indexOf(il), updatedAt: il.updatedAt };
+      lists.push(copy); listById[il.id] = copy; addedLists++;
+    } else if (listById[il.id].name !== il.name) {
+      conflicts.push({
+        key: "list:" + il.id, kind: "list", id: il.id, label: "列表名称：" + il.id.slice(0, 8),
+        localName: listById[il.id].name, incomingName: il.name,
+        localUpdatedAt: listById[il.id].updatedAt, incomingUpdatedAt: il.updatedAt
+      });
+    }
+  });
+  var items = data.items.map(function (it) {
+    return { id: it.id, url: it.url, title: it.title, note: it.note, listIds: it.listIds.slice(), orders: copyOrders(it.orders), createdAt: it.createdAt, updatedAt: it.updatedAt };
+  });
+  var itemById = Object.create(null);
+  items.forEach(function (it) { itemById[it.id] = it; });
+  function hasItem(id) { return Object.prototype.hasOwnProperty.call(itemById, id); }
+  inc.items.forEach(function (ii) {
+    if (!isValidUrl(ii.url)) return; // 导入项 URL 非法直接丢弃（严重2）
+    if (!hasItem(ii.id)) {
+      items.push({ id: ii.id, url: ii.url, title: ii.title, note: ii.note, listIds: ii.listIds.slice(), orders: copyOrders(ii.orders), createdAt: ii.createdAt, updatedAt: ii.updatedAt });
+      itemById[ii.id] = items[items.length - 1]; addedItems++;
+    } else {
+      var cur = itemById[ii.id];
+      // listIds 并集（自动，不冲突）
+      var union = cur.listIds.slice();
+      ii.listIds.forEach(function (x) { if (union.indexOf(x) < 0) union.push(x); });
+      cur.listIds = union;
+      cur.listIds = cur.listIds.filter(function (x) { return hasList(x) || x === UNCAT_ID; });
+      if (cur.listIds.length === 0) cur.listIds = [UNCAT_ID];
+      if (cur.url !== ii.url || cur.title !== ii.title || cur.note !== ii.note) {
+        conflicts.push({
+          key: "item:" + ii.id, kind: "item", id: ii.id, label: "收藏：" + (cur.title || ii.title).slice(0, 24),
+          local: { url: cur.url, title: cur.title, note: cur.note },
+          incoming: { url: ii.url, title: ii.title, note: ii.note },
+          localUpdatedAt: cur.updatedAt, incomingUpdatedAt: ii.updatedAt
+        });
+      }
+    }
+  });
+  items.forEach(function (it) {
+    it.listIds = it.listIds.filter(function (x) { return hasList(x) || x === UNCAT_ID; });
+    if (it.listIds.length === 0) it.listIds = [UNCAT_ID];
+  });
+  return { lists: lists, items: items, conflicts: conflicts, addedLists: addedLists, addedItems: addedItems };
+}
+function defaultChoice(c) { return c.incomingUpdatedAt > c.localUpdatedAt ? "import" : "local"; }
+function showImportPreview() {
+  conflictChoices = {};
+  pendingImport.conflicts.forEach(function (c) { conflictChoices[c.key] = defaultChoice(c); }); // 默认取较新（待补7）
+  var extra = pendingImport.rejectedUrls ? "；已忽略 " + pendingImport.rejectedUrls + " 条非法 URL" : "";
+  var place = placementOpts();
+  var placeText = place.mode === "nest"
+    ? "归拢到顶层目录「" + (place.topName.trim() || pendingFileName.replace(/\.json$/i, "") || "导入收藏") + "」"
+    : "平铺为一级目录";
+  document.getElementById("import-summary").textContent =
+    "放置：" + placeText + "；新增列表 " + pendingImport.addedLists + " 个，新增收藏 " + pendingImport.addedItems + " 条，冲突 " + pendingImport.conflicts.length + " 处（默认取较新，可逐条选择）" + extra + "。";
+  var box = document.getElementById("import-conflicts");
+  if (pendingImport.conflicts.length === 0) {
+    box.innerHTML = '<div class="summary">无冲突，可直接确认导入。</div>';
+  } else {
+    box.innerHTML = pendingImport.conflicts.map(function (c) {
+      var lv = (c.kind === "list" || c.kind === "listname") ? c.localName : (c.local.title + " | " + c.local.url + " | " + c.local.note);
+      var iv = (c.kind === "list" || c.kind === "listname") ? c.incomingName : (c.incoming.title + " | " + c.incoming.url + " | " + c.incoming.note);
+      var newer = c.incomingUpdatedAt > c.localUpdatedAt ? "导入较新" : (c.incomingUpdatedAt < c.localUpdatedAt ? "本地较新" : "时间相同");
+      return '<div class="conflict" data-key="' + escapeHtml(c.key) + '">'
+           + '<div class="ct">' + escapeHtml(c.label) + '（' + newer + '）</div>'
+           + '<div class="cv">本地：' + escapeHtml(lv) + '</div>'
+           + '<div class="cv">导入：' + escapeHtml(iv) + '</div>'
+           + '<div class="choice"><button data-choice="local">保留本地</button><button data-choice="import">采用导入</button></div>'
+           + '</div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".conflict"), function (el) {
+      var key = el.getAttribute("data-key");
+      function paint() {
+        Array.prototype.forEach.call(el.querySelectorAll(".choice button"), function (b) {
+          b.classList.toggle("sel", b.getAttribute("data-choice") === conflictChoices[key]);
+        });
+      }
+      Array.prototype.forEach.call(el.querySelectorAll(".choice button"), function (b) {
+        b.addEventListener("click", function () { conflictChoices[key] = b.getAttribute("data-choice"); paint(); });
+      });
+      paint();
+    });
+  }
+  document.getElementById("import-modal").hidden = false;
+}
+// 契约函数：applyImport(result, resolutions) -> boolean，阶段二按裁决落库
+function applyImport(result, resolutions) {
+  if (!result || !resolutions) { showBanner("导入数据无效。", 2); return false; }
+  if (!storageOK) { showBanner("当前为只读模式，无法导入。", 3); return false; }
+  var r = { lists: result.lists.map(function (l) { return { id: l.id, name: l.name, parentId: l.parentId || null, order: l.order, updatedAt: l.updatedAt }; }),
+            items: result.items.map(function (it) { return { id: it.id, url: it.url, title: it.title, note: it.note, listIds: it.listIds.slice(), orders: copyOrders(it.orders), createdAt: it.createdAt, updatedAt: it.updatedAt }; }) };
+  r.conflicts = result.conflicts || [];
+  r.conflicts.forEach(function (c) {
+    var pick = resolutions[c.key] || defaultChoice(c);
+    if (c.kind === "list" || c.kind === "listname") {
+      var l = r.lists.find(function (x) { return x.id === c.id; });
+      // 重名校验：采用导入名若与他列表冲突则拒绝该项（严重3）
+      if (l && pick === "import" && !isNameTaken(r.lists, c.incomingName, c.id)) {
+        l.name = c.incomingName; l.updatedAt = now();
+      } else if (l && c.kind === "list") { l.name = c.localName; }
+    } else {
+      var it = r.items.find(function (x) { return x.id === c.id; });
+      if (it && pick === "import") {
+        var src = c.incoming;
+        if (isValidUrl(src.url)) { // 采用导入前再次校验 URL（严重2）
+          it.url = src.url; it.title = src.title; it.note = src.note; it.updatedAt = now(); // 待补7
+        }
+      }
+    }
+  });
+  var before = JSON.stringify(data);
+  data = normalize({ version: VERSION, lists: r.lists, items: r.items });
+  if (!commit()) { data = JSON.parse(before); return false; }
+  pendingImport = null;
+  document.getElementById("import-modal").hidden = true;
+  notice("导入完成。新增 " + (result.addedLists || 0) + " 个列表、" + (result.addedItems || 0) + " 条收藏。", "导入完成");
+  return true;
+}
+
+/* ---------- 左栏长按拖拽排序（2026-12-12） ---------- */
+var lastDragEnd = 0;
+var dragState = null;
+var LONG_PRESS_MS = 380;
+var DRAG_THRESHOLD = 6;
+function findListItem(id) {
+  var els = document.querySelectorAll(".list-item");
+  for (var i = 0; i < els.length; i++) if (els[i].getAttribute("data-id") === id) return els[i];
+  return null;
+}
+function clearDropMarks() {
+  Array.prototype.forEach.call(document.querySelectorAll(".list-item.drop-before,.list-item.drop-after,.list-item.drop-into"), function (el) {
+    el.classList.remove("drop-before", "drop-after", "drop-into");
+  });
+  document.getElementById("lists").classList.remove("drop-root");
+}
+function cancelDrag(commitDrop) {
+  var st = dragState;
+  if (!st) return;
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  if (st.active) {
+    lastDragEnd = Date.now();
+    if (st.ghost && st.ghost.parentNode) st.ghost.parentNode.removeChild(st.ghost);
+    document.body.classList.remove("drag-active");
+    var src = findListItem(st.id);
+    if (src) src.classList.remove("drag-source");
+    if (commitDrop && st.position) {
+      if (st.position === "into") collapsed[st.target] = false; // 移入后自动展开目标，便于看到结果
+      var r = reorderList(st.id, st.target, st.position);
+      if (!r.ok) showBanner(r.msg, 2);
+    }
+  }
+  clearDropMarks();
+  dragState = null;
+  if (commitDrop) render();
+}
+function moveGhost(st, x, y) {
+  if (!st.ghost) return;
+  st.ghost.style.left = (x + 12) + "px";
+  st.ghost.style.top = (y + 12) + "px";
+}
+function resolveDrop(x, y) {
+  var box = document.getElementById("lists");
+  var br = box.getBoundingClientRect();
+  var el = document.elementFromPoint(x, y);
+  var item = el && el.closest ? el.closest(".list-item") : null;
+  if (!item) {
+    if (x >= br.left && x <= br.right && y >= br.top && y <= br.bottom) return { target: null, position: "top" };
+    return null;
+  }
+  var id = item.getAttribute("data-id");
+  if (!id || id === dragState.id) return null;
+  var rect = item.getBoundingClientRect();
+  var rel = (y - rect.top) / rect.height;
+  if (rel < 0.28) return { target: id, position: "before" };
+  if (rel > 0.72) return { target: id, position: "after" };
+  // 中部：优先成为子目录；目标是二级目录或会使子树超深时降级为同级「之后」
+  var canInto = id !== UNCAT_ID && listDepth(id) < MAX_DEPTH && canReparent(dragState.id, id);
+  return { target: id, position: canInto ? "into" : "after" };
+}
+function bindDrag() {
+  var box = document.getElementById("lists");
+  box.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    var item = e.target.closest ? e.target.closest(".list-item") : null;
+    if (!item || e.target.closest(".idx button") || e.target.closest(".tw")) return;
+    var id = item.getAttribute("data-id");
+    if (!id || id === UNCAT_ID) return;
+    if (dragState) cancelDrag(false);
+    dragState = { id: id, x: e.clientX, y: e.clientY, active: false, timer: null, ghost: null, target: null, position: null };
+    var st = dragState;
+    st.timer = setTimeout(function () {
+      if (dragState !== st || st.active) return;
+      st.active = true;
+      document.body.classList.add("drag-active");
+      var src = findListItem(id);
+      if (src) src.classList.add("drag-source");
+      var ghost = document.createElement("div");
+      ghost.className = "drag-ghost";
+      var label = item.querySelector(".name");
+      var text = label ? label.textContent : id;
+      ghost.innerHTML = '<span class="li-ico" style="background:#2b6cb0">' + escapeHtml(text.trim().charAt(0) || "?") + '</span><span>' + escapeHtml(text) + '</span>';
+      document.body.appendChild(ghost);
+      st.ghost = ghost;
+      moveGhost(st, e.clientX, e.clientY);
+    }, LONG_PRESS_MS);
+  });
+  window.addEventListener("pointermove", function (e) {
+    var st = dragState;
+    if (!st) return;
+    if (!st.active) {
+      // 按下后明显位移：放弃长按（保留原生滚动/点击）
+      if (Math.abs(e.clientX - st.x) > DRAG_THRESHOLD || Math.abs(e.clientY - st.y) > DRAG_THRESHOLD) {
+        if (st.timer) clearTimeout(st.timer);
+        dragState = null;
+      }
+      return;
+    }
+    e.preventDefault();
+    moveGhost(st, e.clientX, e.clientY);
+    clearDropMarks();
+    var d = resolveDrop(e.clientX, e.clientY);
+    st.target = d ? d.target : null;
+    st.position = d ? d.position : null;
+    if (!d) return;
+    if (d.position === "top") box.classList.add("drop-root");
+    else {
+      var el = findListItem(d.target);
+      if (el) el.classList.add("drop-" + d.position);
+    }
+  }, { passive: false });
+  window.addEventListener("pointerup", function () {
+    var st = dragState;
+    if (!st) return;
+    if (!st.active) { cancelDrag(false); return; } // 短按：交给 click 处理定位
+    cancelDrag(!!st.position && st.target !== st.id);
+  });
+  window.addEventListener("pointercancel", function () { cancelDrag(false); });
+  box.addEventListener("contextmenu", function (e) { if (dragState && dragState.active) e.preventDefault(); });
+}
+
+/* ---------- 卡片长按拖拽排序 / 跨目录移动（2026-12-12） ---------- */
+var cardDrag = null;
+var lastCardDragEnd = 0;
+function clearCardDropMarks() {
+  Array.prototype.forEach.call(document.querySelectorAll(".card.drop-before,.card.drop-after,.card-grid.drop-end"), function (el) {
+    el.classList.remove("drop-before", "drop-after", "drop-end");
+  });
+}
+function findCardEl(id) {
+  var els = document.querySelectorAll(".card[data-id]");
+  for (var i = 0; i < els.length; i++) if (els[i].getAttribute("data-id") === id) return els[i];
+  return null;
+}
+function cancelCardDrag(commitDrop) {
+  var st = cardDrag;
+  if (!st) return;
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  if (st.active) {
+    lastCardDragEnd = Date.now();
+    if (st.ghost && st.ghost.parentNode) st.ghost.parentNode.removeChild(st.ghost);
+    document.body.classList.remove("drag-active");
+    var src = findCardEl(st.id);
+    if (src) src.classList.remove("drag-source");
+    if (commitDrop && st.drop) {
+      var d = st.drop;
+      var r = reorderItem(st.id, st.group, d.targetList, d.targetItem, d.position);
+      if (!r.ok) showBanner(r.msg, 2);
+    }
+  }
+  clearCardDropMarks();
+  cardDrag = null;
+  if (commitDrop) render();
+}
+function resolveCardDrop(x, y) {
+  var el = document.elementFromPoint(x, y);
+  if (!el) return null;
+  var card = el.closest ? el.closest(".card[data-id]") : null;
+  if (card) {
+    var id = card.getAttribute("data-id");
+    if (id === cardDrag.id) return null;
+    var group = card.getAttribute("data-group");
+    var rect = card.getBoundingClientRect();
+    var position = (x - rect.left) < rect.width / 2 ? "before" : "after";
+    return { targetList: group, targetItem: id, position: position };
+  }
+  var grid = el.closest ? el.closest(".card-grid[data-group]") : null;
+  if (grid) return { targetList: grid.getAttribute("data-group"), targetItem: null, position: "end" };
+  var nav = el.closest ? el.closest("#lists .list-item[data-id]") : null;
+  if (nav) {
+    var lid = nav.getAttribute("data-id");
+    if (lid === UNCAT_ID) return null; // 未分类不在内容区展示，避免拖入后不可见
+    return { targetList: lid, targetItem: null, position: "end" };
+  }
+  return null;
+}
+function bindCardDrag() {
+  var box = document.getElementById("content-list");
+  box.addEventListener("pointerdown", function (e) {
+    if (!storageOK) return; // 只读模式不允许拖动
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.target.closest(".acts button")) return; // 编辑/删除/移出按钮优先
+    var card = e.target.closest ? e.target.closest(".card[data-id]") : null;
+    if (!card) return;
+    if (cardDrag) cancelCardDrag(false);
+    var id = card.getAttribute("data-id"), group = card.getAttribute("data-group");
+    cardDrag = { id: id, group: group, x: e.clientX, y: e.clientY, active: false, timer: null, ghost: null, drop: null };
+    var st = cardDrag;
+    st.timer = setTimeout(function () {
+      if (cardDrag !== st || st.active) return;
+      st.active = true;
+      document.body.classList.add("drag-active");
+      var src = findCardEl(id);
+      if (src) src.classList.add("drag-source");
+      var label = card.querySelector(".title");
+      var text = label ? label.textContent : id;
+      var ghost = document.createElement("div");
+      ghost.className = "drag-ghost";
+      ghost.innerHTML = '<span class="li-ico" style="background:#2b6cb0">' + escapeHtml(text.trim().charAt(0) || "?") + '</span><span>' + escapeHtml(text) + '</span>';
+      document.body.appendChild(ghost);
+      st.ghost = ghost;
+      moveGhost(st, e.clientX, e.clientY);
+    }, LONG_PRESS_MS);
+  });
+  window.addEventListener("pointermove", function (e) {
+    var st = cardDrag;
+    if (!st) return;
+    if (!st.active) {
+      if (Math.abs(e.clientX - st.x) > DRAG_THRESHOLD || Math.abs(e.clientY - st.y) > DRAG_THRESHOLD) {
+        if (st.timer) clearTimeout(st.timer);
+        cardDrag = null;
+      }
+      return;
+    }
+    e.preventDefault();
+    moveGhost(st, e.clientX, e.clientY);
+    clearCardDropMarks();
+    var d = resolveCardDrop(e.clientX, e.clientY);
+    st.drop = d;
+    if (!d) return;
+    if (d.targetItem) {
+      var el = findCardEl(d.targetItem);
+      if (el) el.classList.add("drop-" + d.position);
+    } else {
+      var grids = document.querySelectorAll('.card-grid[data-group="' + d.targetList + '"]');
+      if (grids.length) grids[grids.length - 1].classList.add("drop-end");
+    }
+  }, { passive: false });
+  window.addEventListener("pointerup", function () {
+    var st = cardDrag;
+    if (!st) return;
+    if (!st.active) { cancelCardDrag(false); return; }
+    cancelCardDrag(!!st.drop);
+  });
+  window.addEventListener("pointercancel", function () { cancelCardDrag(false); });
+  box.addEventListener("contextmenu", function (e) { if (cardDrag && cardDrag.active) e.preventDefault(); });
+  // 拖拽松手后的 click 抑制：避免 <a> 误跳转；短按不抑制
+  document.addEventListener("click", function (e) {
+    if (Date.now() - lastCardDragEnd < 320 && e.target.closest(".card")) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+}
+
+/* ---------- 事件绑定（T02-T12） ---------- */
+function bindEvents() {
+  bindDrag();
+  bindCardDrag();
+  document.getElementById("btn-add").addEventListener("click", function () { openItemModal(null); });
+  document.getElementById("item-cancel").addEventListener("click", closeItemModal);
+  document.getElementById("item-save").addEventListener("click", submitItem);
+  document.getElementById("list-cancel").addEventListener("click", closeListModal);
+  document.getElementById("list-save").addEventListener("click", submitList);
+  document.getElementById("btn-export").addEventListener("click", exportJSON);
+  document.getElementById("btn-import").addEventListener("click", function () { document.getElementById("file-input").click(); });
+  // 顶部导航链接
+  Array.prototype.forEach.call(document.querySelectorAll(".topnav a"), function (a) {
+    a.addEventListener("click", function () {
+      var act = a.getAttribute("data-act");
+      if (act === "view-all") { currentList = ALL_ID; activeSub = ALL_ID; renderLists(); scrollToGroup(ALL_ID); }
+      else if (act === "do-export") exportJSON();
+      else if (act === "do-import") document.getElementById("file-input").click();
+    });
+  });
+  // Hero 搜索字段 tab
+  Array.prototype.forEach.call(document.querySelectorAll("#hero-tabs button"), function (b) {
+    b.addEventListener("click", function () {
+      searchField = b.getAttribute("data-field");
+      Array.prototype.forEach.call(document.querySelectorAll("#hero-tabs button"), function (x) { x.classList.toggle("active", x === b); });
+      renderContent();
+    });
+  });
+  document.getElementById("file-input").addEventListener("change", function (e) {
+    if (e.target.files && e.target.files[0]) {
+      var btn = document.getElementById("btn-import");
+      btn.disabled = true; btn.textContent = "解析中…"; // R17
+      importJSON(e.target.files[0]).then(function (result) {
+        btn.disabled = false; btn.textContent = "导入";
+        pendingImport = result; showImportPreview();
+      }).catch(function (err) {
+        btn.disabled = false; btn.textContent = "导入";
+        notice("导入失败：" + err.message + "。现有数据未改动。", "导入失败");
+      });
+    }
+    e.target.value = "";
+  });
+  document.getElementById("import-cancel").addEventListener("click", function () {
+    pendingImport = null; document.getElementById("import-modal").hidden = true;
+  });
+  document.getElementById("import-apply").addEventListener("click", function () {
+    applyImport(pendingImport, conflictChoices);
+  });
+  // 放置方式切换：重算预览（仅改变目录层级，不改冲突裁决）
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="place-mode"]'), function (r) {
+    r.addEventListener("change", rebuildPlacementPreview);
+  });
+  var topNameEl = document.getElementById("import-top-name");
+  if (topNameEl) topNameEl.addEventListener("input", rebuildPlacementPreview);
+  document.getElementById("search").addEventListener("input", renderContent);
+  document.querySelector('[data-tool="clear-search"]').addEventListener("click", function () {
+    document.getElementById("search").value = ""; render();
+  });
+  // Enter 提交表单
+  document.getElementById("f-title").addEventListener("keydown", function (e) { if (e.key === "Enter") submitItem(); });
+  document.getElementById("f-url").addEventListener("keydown", function (e) { if (e.key === "Enter") submitItem(); });
+  document.getElementById("f-listname").addEventListener("keydown", function (e) { if (e.key === "Enter") submitList(); });
+  // 确认弹窗
+  document.getElementById("confirm-cancel").addEventListener("click", function () { closeConfirm(false); });
+  document.getElementById("confirm-ok").addEventListener("click", function () { closeConfirm(true); });
+  // 点遮罩关闭
+  ["item-modal", "list-modal"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function (e) {
+      if (e.target === this) { this.hidden = true; }
+    });
+  });
+  document.getElementById("confirm-modal").addEventListener("click", function (e) {
+    if (e.target === this) closeConfirm(false);
+  });
+  // 提示弹窗
+  document.getElementById("notice-ok").addEventListener("click", function () {
+    document.getElementById("notice-modal").hidden = true;
+  });
+  document.getElementById("notice-modal").addEventListener("click", function (e) {
+    if (e.target === this) this.hidden = true;
+  });
+}
+
+/* ---------- 初始化 ---------- */
+(function init() {
+  storageOK = detectStorage();
+  data = loadData(); // 单一入口，消除 init 与 loadData 的逻辑分叉
+  if (!storageOK) {
+    showBanner("当前为只读模式：浏览器存储不可用，修改不会保存，请及时导出备份。", 3);
+  } else if (corruptAtLoad) {
+    showBanner("检测到本地数据格式损坏，已载入空数据。如有备份请导入恢复。", 2);
+  }
+  bindEvents();
+  render();
+})();
+
+/* 暴露内部函数供自动化测试调用（浏览器控制台可用 keepsake.* 验证） */
+window.keepsake = {
+  loadData: loadData, normalize: normalize, emptyData: emptyData,
+  createList: createList, renameList: renameList, deleteList: deleteList, describeListDeletion: describeListDeletion, moveList: moveList,
+  reorderList: reorderList, canReparent: canReparent, renumberOrders: renumberOrders, cmpOrder: cmpOrder,
+  listPath: listPath, childrenOf: childrenOf, subtreeIds: subtreeIds, listDepth: listDepth,
+  createItem: createItem, updateItem: updateItem, deleteItem: deleteItem,
+  removeItemFromList: removeItemFromList, findOrphans: findOrphans, purgeOrphans: purgeOrphans,
+  getItemsByList: getItemsByList, searchItems: searchItems,
+  reorderItem: reorderItem, groupRootOf: groupRootOf, itemOrderIn: itemOrderIn, cmpItemInList: cmpItemInList,
+  buildMerge: buildMerge, applyPlacement: applyPlacement, importJSON: importJSON, applyImport: applyImport, exportJSON: exportJSON,
+  notice: notice,
+  isValidUrl: isValidUrl, escapeHtml: escapeHtml, normalize: normalize, isNameTaken: isNameTaken,
+  getData: function () { return data; }, setData: function (d) { data = normalize(d); },
+  setStorageOK: function (v) { storageOK = !!v; }
+};
+</script>
+</body>
+</html>

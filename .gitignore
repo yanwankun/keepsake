@@ -1,0 +1,32 @@
+# ===== IDE =====
+.idea/
+.vscode/
+
+# ===== Local tools =====
+.workbuddy/
+
+# ===== OS =====
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ===== Local data (bookmarks export/import, personal data) =====
+aibot-import-*.json
+*-export-*.json
+
+# ===== Node / build (future-proofing) =====
+node_modules/
+dist/
+build/
+.vite/
+*.log
+npm-debug.log*
+
+/docs_back/
+
+# ===== Temp / scratch =====
+*.tmp
+*.bak
+__pycache__/
+
+
